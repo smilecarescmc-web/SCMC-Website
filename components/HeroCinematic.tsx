@@ -118,7 +118,7 @@ export default function HeroCinematic() {
           </div>
           <div className="scmc-hero__actions" data-hero-meta>
             <a className="scmc-btn scmc-btn--dark" href="tel:+97172282080" data-magnetic>Book by phone</a>
-            <a className="scmc-btn scmc-btn--glass" href="https://wa.me/971543217712" target="_blank" rel="noreferrer" data-magnetic>WhatsApp</a>
+            <a className="scmc-btn scmc-btn--glass" href="https://wa.me/97172282080" target="_blank" rel="noreferrer" data-magnetic>WhatsApp</a>
           </div>
         </div>
 

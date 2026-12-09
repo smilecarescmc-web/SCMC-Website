@@ -32,9 +32,9 @@ export const scmcContact = {
   institution: "Smile Care Medical Center",
   phoneDisplay: "+971 7 228 2080",
   phoneHref: "tel:+97172282080",
-  whatsappDisplay: "+971 54 321 7712",
+  whatsappDisplay: "+971 7 228 2080",
   whatsappHref:
-    "https://wa.me/971543217712?text=Hello%20Smile%20Care%20Medical%20Center%2C%20I%20would%20like%20to%20book%20a%20consultation.",
+    "https://wa.me/97172282080?text=Hello%20Smile%20Care%20Medical%20Center%2C%20I%20would%20like%20to%20book%20a%20consultation.",
   email: "info@smilecare.ae",
   emailHref: "mailto:info@smilecare.ae",
   address:

@@ -11,8 +11,8 @@ const contactRegister = [
   },
   {
     label: "WhatsApp",
-    value: "+971 54 321 7712",
-    href: "https://wa.me/971543217712",
+    value: "+971 7 228 2080",
+    href: "https://wa.me/97172282080",
   },
   {
     label: "Email",
@@ -67,8 +67,7 @@ export default function BookingFooter() {
         <div className="scmcf-booking__hours">
           <div>
             <span className="scmcf-mono">Working Hours</span>
-            <p>Saturday – Thursday: 09:00 AM – 09:00 PM</p>
-            <p>Friday Closed / Emergency on call</p>
+            <p>Saturday – Friday: 09:00 AM – 09:00 PM</p>
           </div>
           <div>
             <span className="scmcf-mono">Official License</span>

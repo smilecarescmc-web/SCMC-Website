@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { homeCopy, scmc, type SiteLocale } from "@/lib/finalScmcData";
 
 const BOOKING_WHATSAPP =
-  "https://wa.me/971543217712?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20a%20consultation";
+  "https://wa.me/97172282080?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20a%20consultation";
 
 function localize(href: string, locale: SiteLocale) {
   if (locale === "ar") {

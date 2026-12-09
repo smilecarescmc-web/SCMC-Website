@@ -19,11 +19,11 @@ export const clinic = {
   founded: "2007",
   license: "MOHAP License No. 5080",
   phone: "+971 7 228 2080",
-  mobile: "+971 54 321 7712",
+  mobile: "+971 7 228 2080",
   email: "info@smilecare.ae",
   website: "https://smilecare.ae/",
   whatsapp:
-    "https://wa.me/971543217712?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20an%20appointment.",
+    "https://wa.me/97172282080?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20an%20appointment.",
 } as const;
 
 export const serviceGroups: ServiceGroup[] = [

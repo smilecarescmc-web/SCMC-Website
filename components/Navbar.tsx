@@ -15,7 +15,7 @@ import { usePathname } from "next/navigation";
 const LOGO = "/assets/smilecare-official/brand/logo.png";
 const PHONE = "tel:+97172282080";
 const WHATSAPP =
-  "https://wa.me/971543217712?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20a%20consultation";
+  "https://wa.me/97172282080?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20a%20consultation";
 
 type Lang = "en" | "ar";
 type Theme = "light" | "dark";
@@ -75,8 +75,8 @@ const AR_REPLACEMENTS: Array<[string, string]> = [
   ["Contact", "\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627"],
   ["Home", "\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629"],
   ["WhatsApp", "\u0648\u0627\u062a\u0633\u0627\u0628"],
-  ["Saturday - Thursday", "\u0627\u0644\u0633\u0628\u062a - \u0627\u0644\u062e\u0645\u064a\u0633"],
-  ["Sat - Thu", "\u0627\u0644\u0633\u0628\u062a - \u0627\u0644\u062e\u0645\u064a\u0633"],
+  ["Saturday - Friday", "\u0627\u0644\u0633\u0628\u062a - \u0627\u0644\u062c\u0645\u0639\u0629"],
+  ["Sat - Fri", "\u0627\u0644\u0633\u0628\u062a - \u0627\u0644\u062c\u0645\u0639\u0629"],
   ["09:00 AM - 09:00 PM", "09:00 \u0635 - 09:00 \u0645"],
   ["Founded May 22, 2007", "\u062a\u0623\u0633\u0633 \u0641\u064a 22 \u0645\u0627\u064a\u0648 2007"],
   ["Started with a single dental chair", "\u0628\u062f\u0623 \u0628\u0643\u0631\u0633\u064a \u0623\u0633\u0646\u0627\u0646 \u0648\u0627\u062d\u062f"],
@@ -200,13 +200,13 @@ export function Navbar() {
       lang === "ar"
         ? {
             license: "\u062a\u0631\u062e\u064a\u0635 \u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u0635\u062d\u0629 5080",
-            hours: "\u0627\u0644\u0633\u0628\u062a - \u0627\u0644\u062e\u0645\u064a\u0633 - 09:00 \u0635 - 09:00 \u0645",
+            hours: "\u0627\u0644\u0633\u0628\u062a - \u0627\u0644\u062c\u0645\u0639\u0629 - 09:00 \u0635 - 09:00 \u0645",
             book: "\u0627\u062d\u062c\u0632 \u0645\u0648\u0639\u062f\u0627\u064b",
             menu: "\u0627\u0644\u0642\u0627\u0626\u0645\u0629",
           }
         : {
             license: "MOHAP License 5080",
-            hours: "Sat - Thu - 09:00 AM - 09:00 PM",
+            hours: "Sat - Fri - 09:00 AM - 09:00 PM",
             book: "Book appointment",
             menu: "Menu",
           },
@@ -422,7 +422,7 @@ export function Navbar() {
               <a href={PHONE}>+971 7 228 2080</a>
               <span className="final-utility-divider" />
               <a href={WHATSAPP} target="_blank" rel="noreferrer">
-                WhatsApp +971 54 321 7712
+                WhatsApp +971 7 228 2080
               </a>
             </div>
           </div>

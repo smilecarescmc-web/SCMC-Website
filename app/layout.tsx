@@ -1,4 +1,4 @@
-﻿import { SCMCPerformancePolicy } from "@/components/SCMCPerformancePolicy";
+import { SCMCPerformancePolicy } from "@/components/SCMCPerformancePolicy";
 import { SCMCProximityReveal } from "@/components/SCMCProximityReveal";
 import { SCMCLocaleRuntime } from "@/components/SCMCLocaleRuntime";
 import { SCMCHeaderV10 } from "@/components/SCMCHeaderV10";
@@ -57,7 +57,7 @@ const clinicStructuredData = [
     },
     openingHoursSpecification: [{
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
+      dayOfWeek: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
       opens: "09:00",
       closes: "21:00",
     }],

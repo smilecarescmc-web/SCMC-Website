@@ -6,12 +6,12 @@ export const clinic = {
   phone: "+97172282080",
   phoneDisplay: "+971 7 228 2080",
   phoneHref: "tel:+97172282080",
-  whatsapp: "+971543217712",
-  whatsappDisplay: "+971 54 321 7712",
-  bookingWhatsApp: "https://wa.me/971543217712?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20a%20consultation",
+  whatsapp: "+97172282080",
+  whatsappDisplay: "+971 7 228 2080",
+  bookingWhatsApp: "https://wa.me/97172282080?text=Hello%20Smile%20Care%2C%20I%20would%20like%20to%20book%20a%20consultation",
   email: "info@smilecare.ae",
   address: "Hamad Tower, 14B St, Mezzanine Floor, Al Nakheel, Ras Al Khaimah, UAE",
-  hours: "Saturday – Thursday · 09:00 AM – 09:00 PM",
+  hours: "Saturday – Friday · 09:00 AM – 09:00 PM",
 } as const;
 
 export const navItems = [

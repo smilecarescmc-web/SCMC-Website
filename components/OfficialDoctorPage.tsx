@@ -118,7 +118,7 @@ export function OfficialDoctorPage({
               <Link className="scmc-button scmc-button--primary" href={href("/contact#appointment")}>
                 {ar ? "احجز موعداً" : "Book appointment"} <ArrowUpRight size={13} />
               </Link>
-              <a className="scmc-button scmc-button--ghost" href="https://wa.me/971543217712" target="_blank" rel="noreferrer">{ar ? "واتساب" : "WhatsApp"}</a>
+              <a className="scmc-button scmc-button--ghost" href="https://wa.me/97172282080" target="_blank" rel="noreferrer">{ar ? "واتساب" : "WhatsApp"}</a>
             </div>
             <div className="scmc-meta-row">
               <span>MOHAP 5080</span>

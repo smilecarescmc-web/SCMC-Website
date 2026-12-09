@@ -5,13 +5,13 @@ export const scmc = {
   mohap: "5080",
   phoneDisplay: "+971 7 228 2080",
   phone: "+97172282080",
-  whatsappDisplay: "+971 54 321 7712",
-  whatsapp: "+971543217712",
+  whatsappDisplay: "+971 7 228 2080",
+  whatsapp: "+97172282080",
   email: "info@smilecare.ae",
   address: "Hamad Tower, 14B St, Mezzanine Floor, Al Nakheel, Ras Al Khaimah, UAE",
   founded: "2007",
   foundedFull: "22 May 2007",
-  hours: "Saturday – Thursday · 09:00 AM – 09:00 PM",
+  hours: "Saturday – Friday · 09:00 AM – 09:00 PM",
 } as const;
 
 export const navigation = [

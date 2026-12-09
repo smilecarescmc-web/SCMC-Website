@@ -75,7 +75,7 @@ export default function HomePage() {
           <div><span>{ar ? "تأسس" : "EST."}</span><strong>2007</strong></div>
           <div><span>{ar ? "وزارة الصحة" : "MOHAP"}</span><strong>5080</strong></div>
           <div><span>{ar ? "الموقع" : "LOCATION"}</span><strong>{ar ? "رأس الخيمة" : "RAS AL KHAIMAH"}</strong></div>
-          <div><span>{ar ? "ساعات العمل" : "HOURS"}</span><strong>{ar ? "السبت–الخميس · 09:00–21:00" : "SAT–THU · 09:00–21:00"}</strong></div>
+          <div><span>{ar ? "ساعات العمل" : "HOURS"}</span><strong>{ar ? "السبت–الجمعة · 09:00–21:00" : "SAT–FRI · 09:00–21:00"}</strong></div>
         </div>
       </section>
 
@@ -167,7 +167,7 @@ export default function HomePage() {
             <Link className="scmc-button scmc-button--primary" href={href("/contact#appointment")}>
               {ar ? "طلب موعد" : "Request appointment"} <ArrowUpRight size={13} />
             </Link>
-            <a className="scmc-button scmc-button--ghost" href="https://wa.me/971543217712" target="_blank" rel="noreferrer">{ar ? "واتساب" : "WhatsApp"}</a>
+            <a className="scmc-button scmc-button--ghost" href="https://wa.me/97172282080" target="_blank" rel="noreferrer">{ar ? "واتساب" : "WhatsApp"}</a>
           </div>
         </div>
       </section>

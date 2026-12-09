@@ -5,10 +5,10 @@ export const clinic = {
   founded: "2007",
   license: "MOHAP License No. 5080",
   phone: "+971 7 228 2080",
-  mobile: "+971 54 321 7712",
+  mobile: "+971 7 228 2080",
   email: "info@smilecare.ae",
   appointmentUrl: "https://smilecare.ae/book-an-appointment/",
-  whatsappUrl: "https://wa.me/971543217712",
+  whatsappUrl: "https://wa.me/97172282080",
 };
 
 export const content = {

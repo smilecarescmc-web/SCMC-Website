@@ -35,7 +35,7 @@ export function TransformationReveal({
               library. No synthetic patient result is displayed when a matched clinical pair
               cannot be verified locally.
             </p>
-            <a href="https://wa.me/971543217712" target="_blank" rel="noreferrer" data-magnetic>
+            <a href="https://wa.me/97172282080" target="_blank" rel="noreferrer" data-magnetic>
               Request a relevant case review
               <span aria-hidden="true">â†—</span>
             </a>

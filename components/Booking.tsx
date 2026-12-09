@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import React from "react";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 
@@ -25,7 +25,7 @@ export default function Booking() {
             </div>
             <div className="flex items-center gap-3">
               <Phone className="w-4 h-4 text-stone-400" />
-              <span>+971 7 228 2080 / WhatsApp: +971 54 321 7712</span>
+              <span>+971 7 228 2080 / WhatsApp: +971 7 228 2080</span>
             </div>
             <div className="flex items-center gap-3">
               <Mail className="w-4 h-4 text-stone-400" />
@@ -33,7 +33,7 @@ export default function Booking() {
             </div>
             <div className="flex items-center gap-3">
               <Clock className="w-4 h-4 text-stone-400" />
-              <span>Saturday – Thursday: 09:00 AM – 09:00 PM</span>
+              <span>Saturday – Friday: 09:00 AM – 09:00 PM</span>
             </div>
           </div>
         </div>

@@ -175,7 +175,7 @@ export function ServicesInteractive({ className = "" }: ServicesInteractiveProps
 
         <div className="scmc-services-foot">
           <span>[HOVER // EXPLORE DISCIPLINE]</span>
-          <a href="https://wa.me/971543217712" target="_blank" rel="noreferrer" data-magnetic>
+          <a href="https://wa.me/97172282080" target="_blank" rel="noreferrer" data-magnetic>
             Discuss a treatment plan
             <span aria-hidden="true">â†—</span>
           </a>
