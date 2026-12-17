@@ -1,14 +1,14 @@
 import { defineType, defineField, defineArrayMember } from 'sanity'
+import {ArabicInput} from '../components/ArabicInput'
 
 export const doctorType = defineType({
   name: 'doctor',
   title: 'Doctor',
   type: 'document',
   groups: [
-    { name: 'en', title: 'English Content' },
-    { name: 'ar', title: 'Arabic (العربية)' },
+    { name: 'en', title: 'English Content (EN)' },
+    { name: 'ar', title: 'Arabic Content (AR)' },
     { name: 'media', title: 'Media & Photo' },
-    { name: 'details', title: 'Biography & Qualifications' },
     { name: 'settings', title: 'Settings & Order' },
   ],
   fields: [
@@ -40,9 +40,10 @@ export const doctorType = defineType({
     // Arabic Identity
     defineField({
       name: 'nameAr',
-      title: 'الاسم الكامل (بالعربية)',
+      title: 'Full Name (AR) / الاسم الكامل',
       type: 'string',
       group: 'ar',
+      components: {input: ArabicInput},
       validation: (Rule) => Rule.required(),
     }),
     defineField({
@@ -51,6 +52,7 @@ export const doctorType = defineType({
       type: 'string',
       description: 'مثال: طبيب أسنان · شريك مؤسس ومدير سريري',
       group: 'ar',
+      components: {input: ArabicInput},
       validation: (Rule) => Rule.required(),
     }),
     defineField({
@@ -60,6 +62,7 @@ export const doctorType = defineType({
       rows: 3,
       description: 'ملخص موجز يظهر في بطاقات الأطباء ومقدمة الملف الشخصي.',
       group: 'ar',
+      components: {input: ArabicInput},
     }),
 
     // Media
@@ -89,29 +92,31 @@ export const doctorType = defineType({
       type: 'array',
       of: [defineArrayMember({ type: 'block' })],
       description: 'Comprehensive clinical biography in English.',
-      group: 'details',
+      group: 'en',
     }),
     defineField({
       name: 'bioAr',
-      title: 'السيرة الذاتية الكاملة (بالعربية)',
+      title: 'Full Biography (AR) / السيرة الذاتية الكاملة',
       type: 'array',
       of: [defineArrayMember({ type: 'block' })],
       description: 'السيرة الذاتية والتفاصيل السريرية الكاملة بالعربية.',
-      group: 'details',
+      group: 'ar',
+      components: {input: ArabicInput},
     }),
     defineField({
       name: 'qualificationsEn',
       title: 'Qualifications & Certificates (English)',
       type: 'array',
       of: [defineArrayMember({ type: 'string' })],
-      group: 'details',
+      group: 'en',
     }),
     defineField({
       name: 'qualificationsAr',
       title: 'المؤهلات والشهادات (بالعربية)',
       type: 'array',
       of: [defineArrayMember({ type: 'string' })],
-      group: 'details',
+      group: 'ar',
+      components: {input: ArabicInput},
     }),
 
     // System Settings & Routing
@@ -148,11 +153,14 @@ export const doctorType = defineType({
       type: 'url',
       group: 'settings',
     }),
-    defineField({name: 'seo', title: 'SEO Metadata', type: 'object', group: 'settings', fields: [
-      defineField({name: 'metaTitleEn', title: 'Meta Title (English)', type: 'string'}),
-      defineField({name: 'metaTitleAr', title: 'Meta Title (Arabic)', type: 'string'}),
-      defineField({name: 'metaDescriptionEn', title: 'Meta Description (English)', type: 'text'}),
-      defineField({name: 'metaDescriptionAr', title: 'Meta Description (Arabic)', type: 'text'}),
+    defineField({name: 'seo', title: 'SEO Metadata', type: 'object', group: 'settings', fieldsets: [
+      {name: 'english', title: 'English Content (EN)', options: {columns: 2}},
+      {name: 'arabic', title: 'Arabic Content (AR)', options: {columns: 2}},
+    ], fields: [
+      defineField({name: 'metaTitleEn', title: 'Meta Title (EN)', type: 'string', fieldset: 'english'}),
+      defineField({name: 'metaTitleAr', title: 'Meta Title (AR)', type: 'string', fieldset: 'arabic', components: {input: ArabicInput}}),
+      defineField({name: 'metaDescriptionEn', title: 'Meta Description (EN)', type: 'text', fieldset: 'english'}),
+      defineField({name: 'metaDescriptionAr', title: 'Meta Description (AR)', type: 'text', fieldset: 'arabic', components: {input: ArabicInput}}),
     ]}),
   ],
   preview: {

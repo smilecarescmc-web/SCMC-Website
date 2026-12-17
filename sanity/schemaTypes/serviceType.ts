@@ -1,12 +1,13 @@
 import { defineType, defineField, defineArrayMember } from 'sanity'
+import {ArabicInput} from '../components/ArabicInput'
 
 export const serviceType = defineType({
   name: 'service',
   title: 'Service',
   type: 'document',
   groups: [
-    { name: 'en', title: 'English Content' },
-    { name: 'ar', title: 'Arabic (العربية)' },
+    { name: 'en', title: 'English Content (EN)' },
+    { name: 'ar', title: 'Arabic Content (AR)' },
     { name: 'media', title: 'Media & Imagery' },
     { name: 'settings', title: 'Settings & Routing' },
   ],
@@ -108,6 +109,7 @@ export const serviceType = defineType({
       title: 'عنوان الخدمة (بالعربية)',
       type: 'string',
       group: 'ar',
+      components: {input: ArabicInput},
       validation: (Rule) => Rule.required(),
     }),
     defineField({
@@ -116,6 +118,7 @@ export const serviceType = defineType({
       type: 'string',
       description: 'مثال: طب الأسنان · الترميم · التجميل',
       group: 'ar',
+      components: {input: ArabicInput},
     }),
     defineField({
       name: 'descriptionAr',
@@ -123,6 +126,7 @@ export const serviceType = defineType({
       type: 'text',
       rows: 3,
       group: 'ar',
+      components: {input: ArabicInput},
       validation: (Rule) => Rule.required(),
     }),
     defineField({
@@ -131,6 +135,7 @@ export const serviceType = defineType({
       type: 'text',
       rows: 4,
       group: 'ar',
+      components: {input: ArabicInput},
     }),
     defineField({
       name: 'nextAr',
@@ -138,12 +143,13 @@ export const serviceType = defineType({
       type: 'text',
       rows: 2,
       group: 'ar',
+      components: {input: ArabicInput},
     }),
     defineField({
       name: 'bulletsAr',
       title: 'العلاجات والمميزات الرئيسية (بالعربية)',
       type: 'array',
-      of: [defineArrayMember({ type: 'string' })],
+      of: [defineArrayMember({ type: 'string', components: {input: ArabicInput} })],
       description: 'قائمة العلاجات والإجراءات الخاصة بالقسم بالعربية.',
       group: 'ar',
     }),
@@ -168,20 +174,23 @@ export const serviceType = defineType({
     }),
     defineField({
       name: 'meta',
-      title: 'Keywords / Meta Badges',
+      title: 'Keywords / Meta Badges (EN)',
       type: 'array',
       of: [defineArrayMember({ type: 'string' })],
       options: {
         layout: 'tags',
       },
       description: 'Tags displayed on the service card, e.g. COSMETIC DENTISTRY, IMPLANTS.',
-      group: 'settings',
+      group: 'en',
     }),
-    defineField({name: 'seo', title: 'SEO Metadata', type: 'object', group: 'settings', fields: [
-      defineField({name: 'metaTitleEn', title: 'Meta Title (English)', type: 'string'}),
-      defineField({name: 'metaTitleAr', title: 'Meta Title (Arabic)', type: 'string'}),
-      defineField({name: 'metaDescriptionEn', title: 'Meta Description (English)', type: 'text'}),
-      defineField({name: 'metaDescriptionAr', title: 'Meta Description (Arabic)', type: 'text'}),
+    defineField({name: 'seo', title: 'SEO Metadata', type: 'object', group: 'settings', fieldsets: [
+      {name: 'english', title: 'English Content (EN)', options: {columns: 2}},
+      {name: 'arabic', title: 'Arabic Content (AR)', options: {columns: 2}},
+    ], fields: [
+      defineField({name: 'metaTitleEn', title: 'Meta Title (EN)', type: 'string', fieldset: 'english'}),
+      defineField({name: 'metaTitleAr', title: 'Meta Title (AR)', type: 'string', fieldset: 'arabic', components: {input: ArabicInput}}),
+      defineField({name: 'metaDescriptionEn', title: 'Meta Description (EN)', type: 'text', fieldset: 'english'}),
+      defineField({name: 'metaDescriptionAr', title: 'Meta Description (AR)', type: 'text', fieldset: 'arabic', components: {input: ArabicInput}}),
     ]}),
   ],
   preview: {

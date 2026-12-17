@@ -1,12 +1,13 @@
 import { defineType, defineField, defineArrayMember } from 'sanity'
+import {ArabicInput} from '../components/ArabicInput'
 
 export const postType = defineType({
   name: 'post',
   title: 'Blog Post',
   type: 'document',
   groups: [
-    { name: 'en', title: 'English Content' },
-    { name: 'ar', title: 'Arabic (العربية)' },
+    { name: 'en', title: 'English Content (EN)' },
+    { name: 'ar', title: 'Arabic Content (AR)' },
     { name: 'media', title: 'Featured Media' },
     { name: 'seo', title: 'SEO & Metadata' },
     { name: 'settings', title: 'Settings' },
@@ -46,9 +47,10 @@ export const postType = defineType({
     // Arabic Content
     defineField({
       name: 'titleAr',
-      title: 'عنوان المقال (بالعربية)',
+      title: 'Article Title (AR) / عنوان المقال',
       type: 'string',
       group: 'ar',
+      components: {input: ArabicInput},
     }),
     defineField({
       name: 'excerptAr',
@@ -56,18 +58,21 @@ export const postType = defineType({
       type: 'text',
       rows: 3,
       group: 'ar',
+      components: {input: ArabicInput},
     }),
     defineField({
       name: 'bodyAr',
       title: 'محتوى المقال (بالعربية - محرر مرئي)',
       type: 'blockContent',
       group: 'ar',
+      components: {input: ArabicInput},
     }),
     defineField({
       name: 'rawHtmlAr',
       title: 'محتوى HTML الأصلي (بالعربية)',
       type: 'text',
       group: 'ar',
+      components: {input: ArabicInput},
     }),
 
     // Media
@@ -96,17 +101,24 @@ export const postType = defineType({
       title: 'SEO Metadata',
       type: 'object',
       group: 'seo',
+      fieldsets: [
+        {name: 'english', title: 'English Content (EN)', options: {columns: 2}},
+        {name: 'arabic', title: 'Arabic Content (AR)', options: {columns: 2}},
+      ],
       fields: [
         defineField({
           name: 'metaTitleEn',
           title: 'Meta Title (English)',
           type: 'string',
+          fieldset: 'english',
           description: 'Overrides article title in Google search results (recommended: 50-60 characters).',
         }),
         defineField({
           name: 'metaTitleAr',
           title: 'Meta Title (Arabic)',
           type: 'string',
+          fieldset: 'arabic',
+          components: {input: ArabicInput},
         }),
         defineField({
           name: 'metaDescriptionEn',
@@ -114,12 +126,15 @@ export const postType = defineType({
           type: 'text',
           rows: 2,
           description: 'Short summary for Google search snippets (recommended: 140-160 characters).',
+          fieldset: 'english',
         }),
         defineField({
           name: 'metaDescriptionAr',
           title: 'Meta Description (Arabic)',
           type: 'text',
           rows: 2,
+          fieldset: 'arabic',
+          components: {input: ArabicInput},
         }),
       ],
     }),
@@ -152,9 +167,9 @@ export const postType = defineType({
       options: {
         layout: 'tags',
       },
-      group: 'settings',
+      group: 'en',
     }),
-    defineField({name:'categoriesAr',title:'التصنيفات (عربي)',type:'array',of:[defineArrayMember({type:'string'})],options:{layout:'tags'},group:'settings'}),
+    defineField({name:'categoriesAr',title:'Categories (AR) / التصنيفات',type:'array',of:[defineArrayMember({type:'string',components:{input:ArabicInput}})],options:{layout:'tags'},group:'ar'}),
     defineField({name: 'displayOrder', title: 'Display Order', type: 'number', group: 'settings', initialValue: 100}),
     defineField({name: 'isActive', title: 'Active / Published', type: 'boolean', group: 'settings', initialValue: true}),
     defineField({
