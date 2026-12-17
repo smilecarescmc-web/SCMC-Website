@@ -1,6 +1,17 @@
 import type { StructureResolver } from 'sanity/structure'
 
 // Desk structure configuration for Smile Care Medical Center Sanity Studio
+const customDocumentTypes = [
+  'siteSettings',
+  'homePage',
+  'aboutPage',
+  'contactPage',
+  'bookingLead',
+  'doctor',
+  'service',
+  'post',
+] as const
+
 export const structure: StructureResolver = (S) =>
   S.list()
     .title('Smile Care Control Room')
@@ -34,6 +45,6 @@ export const structure: StructureResolver = (S) =>
         ),
       S.divider(),
       ...S.documentTypeListItems().filter(
-        (listItem) => !['doctor', 'post', 'service'].includes(listItem.getId() || '')
+        (listItem) => !customDocumentTypes.includes(listItem.getId() as (typeof customDocumentTypes)[number])
       ),
     ])
