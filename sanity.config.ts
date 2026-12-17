@@ -16,6 +16,7 @@ import {structure} from './sanity/structure'
 import {StudioNavbar} from './sanity/components/StudioNavbar'
 import {SmileCareStudioIcon} from './sanity/components/SmileCareStudioIcon'
 import {SmileCareStudioLogo} from './sanity/components/SmileCareStudioLogo'
+import {StudioLayoutShell} from './sanity/components/StudioLayoutShell'
 
 export default defineConfig({
   basePath: '/studio',
@@ -37,7 +38,7 @@ export default defineConfig({
   }),
   // Add and edit the content schema in the './sanity/schemaTypes' folder
   schema,
-  studio: {components: {navbar: StudioNavbar, logo: SmileCareStudioLogo}},
+  studio: {components: {layout: StudioLayoutShell, navbar: StudioNavbar, logo: SmileCareStudioLogo}},
   plugins: [
     structureTool({structure}),
     presentationTool({previewUrl: {previewMode: {enable: '/api/draft-mode/enable'}, origin: 'https://smilecare.ae'}}),

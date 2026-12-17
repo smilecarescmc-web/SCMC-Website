@@ -2,21 +2,32 @@
 
 import {useState, type ComponentType} from 'react'
 import {useCurrentUser, type NavbarProps} from 'sanity'
+import {useStudioPreferences} from './StudioPreferences'
 
 export const StudioNavbar: ComponentType<NavbarProps> = () => {
   const user = useCurrentUser();
   const [open, setOpen] = useState(false);
-  return <header style={{alignItems:'center',background:'#0B1412',borderBottom:'1px solid #24443A',color:'#F8FAFC',display:'flex',gap:16,minHeight:64,padding:'8px 20px',position:'relative',zIndex:20}}>
-    <a href="/studio" aria-label="Smile Care Control Room" style={{alignItems:'center',color:'inherit',display:'flex',gap:12,textDecoration:'none'}}>
-      <img src="/assets/smilecare-official/brand/logo.png" alt="Smile Care Medical Center" style={{height:40,objectFit:'contain',width:120}} />
-      <span style={{border:'1px solid #34D399',borderRadius:999,color:'#34D399',fontSize:12,padding:'5px 10px'}}>Content &amp; CRM Control Room</span>
+  const {theme, locale, toggleTheme, setLocale} = useStudioPreferences()
+  const isArabic = locale === 'ar'
+  return <header className="scmc-studio-navbar" data-scmc-theme={theme} dir={isArabic ? 'rtl' : 'ltr'}>
+    <a href="/studio" aria-label="Smile Care Control Room" className="scmc-studio-navbar__brand">
+      <img className="scmc-studio-navbar__logo" src="/assets/smilecare-official/brand/logo.png" alt="Smile Care Medical Center" />
+      <span className="scmc-studio-navbar__badge">{isArabic ? 'غرفة التحكم بالمحتوى والحجوزات' : 'Content & CRM Control Room'}</span>
     </a>
-    <div style={{alignItems:'center',display:'flex',gap:16,marginLeft:'auto'}}>
-      <a href="https://smilecare.ae" target="_blank" rel="noreferrer" style={{color:'#A7C4B8',fontSize:13}}>View Live Site ↗</a>
-      <span style={{color:'#A7C4B8',fontSize:11}}>Engineered by 7Z Magic</span>
-      <div style={{position:'relative'}}>
-        <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} style={{background:'#10201C',border:'1px solid #24443A',borderRadius:8,color:'#F8FAFC',cursor:'pointer',padding:'8px 12px'}}>{user?.name || 'Account'} ▾</button>
-        {open && <div role="menu" style={{background:'#10201C',border:'1px solid #24443A',borderRadius:8,minWidth:220,padding:12,position:'absolute',right:0,top:'calc(100% + 8px)'}}><strong>{user?.name || 'Studio account'}</strong>{user?.email && <div style={{color:'#A7C4B8',fontSize:12,marginTop:4}}>{user.email}</div>}</div>}
+    <div className="scmc-studio-navbar__actions">
+      <a className="scmc-studio-navbar__live" href="https://smilecare.ae" target="_blank" rel="noreferrer">{isArabic ? 'عرض الموقع ↗' : 'View Live Site ↗'}</a>
+      <div className="scmc-studio-navbar__pills" aria-label={isArabic ? 'تفضيلات غرفة التحكم' : 'Control Room preferences'}>
+        <button type="button" className="scmc-studio-navbar__pill" onClick={toggleTheme} aria-label={theme === 'dark' ? (isArabic ? 'التبديل إلى الوضع الفاتح' : 'Switch to light mode') : (isArabic ? 'التبديل إلى الوضع الداكن' : 'Switch to dark mode')}>
+          {theme === 'dark' ? (isArabic ? 'داكن' : 'Dark') : (isArabic ? 'فاتح' : 'Light')}
+        </button>
+        <button type="button" className="scmc-studio-navbar__pill" onClick={() => setLocale(isArabic ? 'en' : 'ar')} aria-label={isArabic ? 'Switch interface to English' : 'تغيير الواجهة إلى العربية'}>
+          EN <span aria-hidden="true">|</span> عربي
+        </button>
+      </div>
+      <span className="scmc-studio-navbar__signature">{isArabic ? 'تم التطوير بواسطة 7Z Magic' : 'Engineered by 7Z Magic'}</span>
+      <div className="scmc-studio-navbar__account">
+        <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="scmc-studio-navbar__account-button">{user?.name || (isArabic ? 'الحساب' : 'Account')} ▾</button>
+        {open && <div role="menu" className="scmc-studio-navbar__account-menu"><strong>{user?.name || (isArabic ? 'حساب غرفة التحكم' : 'Studio account')}</strong>{user?.email && <div>{user.email}</div>}</div>}
       </div>
     </div>
   </header>
