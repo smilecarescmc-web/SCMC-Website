@@ -13,7 +13,7 @@ export const StudioLayoutShell: ComponentType<LayoutProps> = (props) => {
     const pathname = window.location.pathname.replace(/\/$/, '')
     if (pathname.endsWith('/studio/structure')) {
       initialized.current = true
-      router.navigateUrl({path: '/structure;overview', replace: true})
+      router.navigateUrl({path: '/studio/structure/overview', replace: true})
     }
   }, [router])
 
