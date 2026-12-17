@@ -1,4 +1,6 @@
 "use client";
+import { useCmsImage, useCmsText } from "@/components/CmsContent";
+
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -34,6 +36,8 @@ function serviceMedia(key: (typeof services)[number]["key"]) {
 }
 
 export default function HomePage() {
+  const cmsText = useCmsText();
+  const storyImage = useCmsImage('homePage', 'storyImage', scmcResolvedMedia.clinic.about);
   const { ar, href } = useScmcLocale();
 
   return (
@@ -43,19 +47,17 @@ export default function HomePage() {
         <div className="scmc-hero__overlay" aria-hidden="true" />
         <div className="scmc-shell scmc-hero__content">
           <div className="scmc-hero__copy">
-            <p className="scmc-eyebrow">{ar ? "مركز سمايل كير الطبي · رأس الخيمة" : "SMILE CARE MEDICAL CENTER · RAS AL KHAIMAH"}</p>
-            <h1>{ar ? "رعاية طبية أهدأ، أرقى، وأكثر قرباً من المريض." : "Medical care that feels calmer, refined and more personal."}</h1>
+            <p className="scmc-eyebrow">{cmsText("SMILE CARE MEDICAL CENTER · RAS AL KHAIMAH", "مركز سمايل كير الطبي · رأس الخيمة")}</p>
+            <h1>{cmsText("Medical care that feels calmer, refined and more personal.", "رعاية طبية أهدأ، أرقى، وأكثر قرباً من المريض.")}</h1>
             <p className="scmc-hero__lede">
-              {ar
-                ? "يجمع سمايل كير طب الأسنان والجلدية والتجميل والليزر والمختبر ضمن تجربة طبية متعددة التخصصات صُممت حول الراحة والثقة."
-                : "Dentistry, dermatology, aesthetics, laser and laboratory care come together in one multidisciplinary experience designed around comfort and trust."}
+              {cmsText("Dentistry, dermatology, aesthetics, laser and laboratory care come together in one multidisciplinary experience designed around comfort and trust.", "يجمع سمايل كير طب الأسنان والجلدية والتجميل والليزر والمختبر ضمن تجربة طبية متعددة التخصصات صُممت حول الراحة والثقة.")}
             </p>
             <div className="scmc-action-row">
               <Link className="scmc-button scmc-button--primary" href={href("/contact#appointment")}>
-                {ar ? "احجز موعداً" : "Book appointment"} <ArrowUpRight size={13} />
+                {cmsText("Book appointment", "احجز موعداً")} <ArrowUpRight size={13} />
               </Link>
               <Link className="scmc-button scmc-button--ghost" href={href("/doctors")}>
-                {ar ? "تعرّف على أطبائنا" : "Meet our doctors"}
+                {cmsText("Meet our doctors", "تعرّف على أطبائنا")}
               </Link>
             </div>
           </div>
@@ -72,29 +74,27 @@ export default function HomePage() {
         </div>
 
         <div className="scmc-shell scmc-hero__facts">
-          <div><span>{ar ? "تأسس" : "EST."}</span><strong>2007</strong></div>
-          <div><span>{ar ? "وزارة الصحة" : "MOHAP"}</span><strong>5080</strong></div>
-          <div><span>{ar ? "الموقع" : "LOCATION"}</span><strong>{ar ? "رأس الخيمة" : "RAS AL KHAIMAH"}</strong></div>
-          <div><span>{ar ? "ساعات العمل" : "HOURS"}</span><strong>{ar ? "السبت–الجمعة · 09:00–21:00" : "SAT–FRI · 09:00–21:00"}</strong></div>
+          <div><span>{cmsText("EST.", "تأسس")}</span><strong>2007</strong></div>
+          <div><span>{cmsText("MOHAP", "وزارة الصحة")}</span><strong>5080</strong></div>
+          <div><span>{cmsText("LOCATION", "الموقع")}</span><strong>{cmsText("RAS AL KHAIMAH", "رأس الخيمة")}</strong></div>
+          <div><span>{cmsText("HOURS", "ساعات العمل")}</span><strong>{cmsText("SAT–FRI · 09:00–21:00", "السبت–الجمعة · 09:00–21:00")}</strong></div>
         </div>
       </section>
 
       <section className="scmc-section">
         <div className="scmc-shell scmc-story">
           <div className="scmc-section-copy">
-            <p className="scmc-eyebrow">{ar ? "قصتنا" : "OUR STORY"}</p>
-            <h2>{ar ? "بدأ كل شيء بكرسي أسنان واحد." : "It began with one dental chair."}</h2>
+            <p className="scmc-eyebrow">{cmsText("OUR STORY", "قصتنا")}</p>
+            <h2>{cmsText("It began with one dental chair.", "بدأ كل شيء بكرسي أسنان واحد.")}</h2>
             <p>
-              {ar
-                ? "منذ عام 2007، تطور سمايل كير من جذوره في طب الأسنان إلى مركز طبي متعدد التخصصات مع الحفاظ على الطابع الشخصي الذي شكّل سمعته."
-                : "Since 2007, Smile Care has grown from its dental roots into a multidisciplinary medical center while preserving the personal character that shaped its reputation."}
+              {cmsText("Since 2007, Smile Care has grown from its dental roots into a multidisciplinary medical center while preserving the personal character that shaped its reputation.", "منذ عام 2007، تطور سمايل كير من جذوره في طب الأسنان إلى مركز طبي متعدد التخصصات مع الحفاظ على الطابع الشخصي الذي شكّل سمعته.")}
             </p>
             <Link href={href("/about")} className="scmc-text-link">
-              {ar ? "اقرأ قصتنا" : "Read our story"} <ArrowUpRight size={12} />
+              {cmsText("Read our story", "اقرأ قصتنا")} <ArrowUpRight size={12} />
             </Link>
           </div>
           <figure className="scmc-story__media scmc-media-frame scmc-media-frame--contain">
-            <MediaImage src={scmcResolvedMedia.clinic.about} alt={ar ? "مؤسسا مركز سمايل كير الطبي" : "Smile Care Medical Center founders"} className="scmc-media-contain" loading="lazy" />
+            <MediaImage src={storyImage} alt={cmsText("Smile Care Medical Center founders", "مؤسسا مركز سمايل كير الطبي")} className="scmc-media-contain" loading="lazy" />
           </figure>
         </div>
       </section>
@@ -105,11 +105,11 @@ export default function HomePage() {
         <div className="scmc-shell">
           <div className="scmc-section-head">
             <div>
-              <p className="scmc-eyebrow">{ar ? "الأقسام" : "DEPARTMENTS"}</p>
-              <h2>{ar ? "رعاية متكاملة تحت سقف واحد." : "Care under one roof."}</h2>
+              <p className="scmc-eyebrow">{cmsText("DEPARTMENTS", "الأقسام")}</p>
+              <h2>{cmsText("Care under one roof.", "رعاية متكاملة تحت سقف واحد.")}</h2>
             </div>
             <Link href={href("/services")} className="scmc-text-link">
-              {ar ? "عرض جميع الخدمات" : "View all services"} <ArrowUpRight size={12} />
+              {cmsText("View all services", "عرض جميع الخدمات")} <ArrowUpRight size={12} />
             </Link>
           </div>
 
@@ -123,7 +123,7 @@ export default function HomePage() {
                 <div className="scmc-service-card__body">
                   <h3>{ar ? arServices[service.key].title : service.title}</h3>
                   <p>{ar ? arServices[service.key].description : service.description}</p>
-                  <b>{ar ? "استكشف الخدمة" : "Explore service"} <ArrowUpRight size={11} /></b>
+                  <b>{cmsText("Explore service", "استكشف الخدمة")} <ArrowUpRight size={11} /></b>
                 </div>
               </Link>
             ))}
@@ -145,10 +145,10 @@ export default function HomePage() {
         <div className="scmc-shell">
           <div className="scmc-section-head scmc-section-head--insurance">
             <div>
-              <p className="scmc-eyebrow">{ar ? "التأمين" : "INSURANCE"}</p>
-              <h2>{ar ? "شبكات التأمين المعتمدة." : "Accepted insurance networks."}</h2>
+              <p className="scmc-eyebrow">{cmsText("INSURANCE", "التأمين")}</p>
+              <h2>{cmsText("Accepted insurance networks.", "شبكات التأمين المعتمدة.")}</h2>
             </div>
-            <p>{ar ? "تظهر أهلية التغطية بحسب الخطة والشبكة. يؤكد الفريق تفاصيل التغطية قبل الموعد." : "Coverage depends on the individual plan and network. Our team can confirm eligibility before your visit."}</p>
+            <p>{cmsText("Coverage depends on the individual plan and network. Our team can confirm eligibility before your visit.", "تظهر أهلية التغطية بحسب الخطة والشبكة. يؤكد الفريق تفاصيل التغطية قبل الموعد.")}</p>
           </div>
           <InsuranceGrid />
         </div>
@@ -159,15 +159,15 @@ export default function HomePage() {
       <section className="scmc-section scmc-section--cta">
         <div className="scmc-shell scmc-cta-panel">
           <div>
-            <p className="scmc-eyebrow">{ar ? "ابدأ من هنا" : "START HERE"}</p>
-            <h2>{ar ? "موعدك يبدأ بمحادثة بسيطة." : "Your visit starts with a simple conversation."}</h2>
-            <p>{ar ? "أخبرنا بما تحتاجه وسيساعدك الفريق في اختيار الاختصاصي والوقت المناسب." : "Tell us what you need and the team will help match you with the right specialist and time."}</p>
+            <p className="scmc-eyebrow">{cmsText("START HERE", "ابدأ من هنا")}</p>
+            <h2>{cmsText("Your visit starts with a simple conversation.", "موعدك يبدأ بمحادثة بسيطة.")}</h2>
+            <p>{cmsText("Tell us what you need and the team will help match you with the right specialist and time.", "أخبرنا بما تحتاجه وسيساعدك الفريق في اختيار الاختصاصي والوقت المناسب.")}</p>
           </div>
           <div className="scmc-action-row">
             <Link className="scmc-button scmc-button--primary" href={href("/contact#appointment")}>
-              {ar ? "طلب موعد" : "Request appointment"} <ArrowUpRight size={13} />
+              {cmsText("Request appointment", "طلب موعد")} <ArrowUpRight size={13} />
             </Link>
-            <a className="scmc-button scmc-button--ghost" href="https://wa.me/97172282080" target="_blank" rel="noreferrer">{ar ? "واتساب" : "WhatsApp"}</a>
+            <a className="scmc-button scmc-button--ghost" href="https://wa.me/97172282080" target="_blank" rel="noreferrer">{cmsText("WhatsApp", "واتساب")}</a>
           </div>
         </div>
       </section>

@@ -3,6 +3,9 @@ import { blockContentType } from './blockContentType'
 import { doctorType } from './doctorType'
 import { postType } from './postType'
 import { serviceType } from './serviceType'
+import { bookingLead } from './bookingLead'
+import { siteSettings } from './siteSettings'
+import { homePage, aboutPage, contactPage } from './pageSingletons'
 
 export const schema: { types: SchemaTypeDefinition[] } = {
   types: [
@@ -10,5 +13,10 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     doctorType,
     postType,
     serviceType,
+    bookingLead,
+    siteSettings,
+    homePage,
+    aboutPage,
+    contactPage,
   ],
 }

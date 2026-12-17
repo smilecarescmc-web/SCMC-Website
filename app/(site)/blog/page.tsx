@@ -11,6 +11,7 @@ export default async function BlogPage() {
     titleAr: article.titleAr,
     date: article.date,
     categories: article.categories,
+    categoriesAr: article.categoriesAr,
     featuredImage: article.featuredImage,
     hasArabic: Boolean(article.contentAr || article.rawHtmlAr),
   }));

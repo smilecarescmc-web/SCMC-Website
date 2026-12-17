@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { officialDoctors } from "@/lib/officialDoctors";
+import { getDraftAwareSiteContent } from "@/sanity/lib/fetch";
 
 export const SITE_ORIGIN = "https://smilecare.ae";
 
@@ -159,8 +160,34 @@ export async function getScmcMetadata(overrides: {
   const locale: Locale = requestHeaders.get("x-scmc-locale") === "ar" ? "ar" : "en";
   const path = normalizePath(requestHeaders.get("x-scmc-path") || "/");
   const copy = getCopy(path, locale);
-  const title = overrides.title || copy.title;
-  const description = overrides.description || copy.description;
+  let singletonTitle: string | undefined;
+  let singletonDescription: string | undefined;
+  let singletonOgImage: string | undefined;
+  try {
+    const content = await getDraftAwareSiteContent();
+    const page = path === "/" ? content.homePage : path === "/about" ? content.aboutPage : path === "/contact" ? content.contactPage : null;
+    const settings = content.siteSettings;
+    const suffix = locale === "ar" ? "Ar" : "En";
+    const pageTitle = page?.[`seoTitle${suffix}`];
+    const pageDescription = page?.[`seoDescription${suffix}`];
+    const defaultTitle = settings?.[`seoTitle${suffix}`];
+    const defaultDescription = settings?.[`seoDescription${suffix}`];
+    if (typeof pageTitle === "string" && pageTitle) singletonTitle = pageTitle;
+    else if (path === "/" && typeof defaultTitle === "string" && defaultTitle) singletonTitle = defaultTitle;
+    if (typeof pageDescription === "string" && pageDescription) singletonDescription = pageDescription;
+    else if (path === "/" && typeof defaultDescription === "string" && defaultDescription) singletonDescription = defaultDescription;
+    const pageImage = page?.[`ogImage${suffix}Url`];
+    const settingsImage = settings?.[`ogImage${suffix}Url`];
+    if (typeof pageImage === "string" && pageImage) singletonOgImage = pageImage;
+    else if (path === "/" && typeof settingsImage === "string" && settingsImage) singletonOgImage = settingsImage;
+  } catch {
+    // Keep the existing metadata when Sanity is unavailable.
+  }
+  const title = overrides.title || singletonTitle || copy.title;
+  const description = overrides.description || singletonDescription || copy.description;
+  const openGraphImages = singletonOgImage
+    ? [{url: singletonOgImage, width: 1200, height: 630, alt: locale === "ar" ? "مركز سمايل كير الطبي — رأس الخيمة" : "Smile Care Medical Center — Ras Al Khaimah"}]
+    : [{url: "/opengraph-image", width: 1200, height: 630, alt: locale === "ar" ? "مركز سمايل كير الطبي — رأس الخيمة" : "Smile Care Medical Center — Ras Al Khaimah"}];
   const canonicalLocale = overrides.canonicalLocale || locale;
   const localizedPath = (language: Locale) => SITE_ORIGIN + "/" + language + (path === "/" ? "" : path);
   const canonical = localizedPath(canonicalLocale);
@@ -191,18 +218,13 @@ export async function getScmcMetadata(overrides: {
       siteName: "Smile Care Medical Center",
       title,
       description,
-      images: [{
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: locale === "ar" ? "مركز سمايل كير الطبي — رأس الخيمة" : "Smile Care Medical Center — Ras Al Khaimah",
-      }],
+      images: openGraphImages,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/opengraph-image"],
+      images: singletonOgImage ? [singletonOgImage] : ["/opengraph-image"],
     },
     robots: {
       index,

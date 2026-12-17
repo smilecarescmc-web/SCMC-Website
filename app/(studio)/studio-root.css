@@ -1,0 +1,27 @@
+html,
+body {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto !important;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  position: static !important;
+  scroll-behavior: auto !important;
+}
+
+.scmc-studio-body {
+  background: #07100e;
+  color: #f8fafc;
+  font-family: Arial, sans-serif;
+  pointer-events: auto !important;
+}
+
+.scmc-studio-shell {
+  min-height: 100dvh;
+  width: 100%;
+  overflow: visible;
+  position: relative;
+  isolation: isolate;
+}

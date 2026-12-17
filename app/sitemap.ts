@@ -1,5 +1,5 @@
 ﻿import type { MetadataRoute } from "next";
-import { getDoctors, getBlogPosts, getServices } from "@/sanity/lib/fetchers";
+import { client } from "@/sanity/lib/client";
 
 const BASE_URL = "https://smilecare.ae";
 
@@ -30,20 +30,24 @@ function siteUrl() {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = siteUrl();
-  const [doctors, blogPosts, services] = await Promise.all([
-    getDoctors(),
-    getBlogPosts(),
-    getServices(),
-  ]);
+  const [doctors, blogPosts, services] = await client.fetch<[SitemapDoc[], SitemapDoc[], SitemapDoc[]]>(
+    `[
+      *[_type == "doctor" && isActive != false && defined(slug.current)]{"slug": slug.current, "updatedAt": _updatedAt},
+      *[_type == "post" && isActive != false && defined(slug.current)]{"slug": slug.current, "updatedAt": _updatedAt, "hasArabic": defined(titleAr) || defined(rawHtmlAr)},
+      *[_type == "service" && isActive != false && defined(slug.current)]{"slug": coalesce(route, "/services/" + slug.current), "updatedAt": _updatedAt}
+    ]`,
+    {},
+    {next: {revalidate: 300}},
+  ).catch(() => [[], [], []] as [SitemapDoc[], SitemapDoc[], SitemapDoc[]]);
 
   const routes: SitemapRoute[] = [
     ...baseRoutes.map((path) => ({ path, hasArabic: true })),
-    ...services.map((service) => ({ path: service.route, hasArabic: true })),
-    ...doctors.map((doctor) => ({ path: "/doctors/" + doctor.slug, hasArabic: true })),
+    ...services.map((service) => ({ path: service.slug.startsWith('/') ? service.slug : `/services/${service.slug}`, lastModified: service.updatedAt ? new Date(service.updatedAt) : undefined, hasArabic: true })),
+    ...doctors.map((doctor) => ({ path: "/doctors/" + doctor.slug, lastModified: doctor.updatedAt ? new Date(doctor.updatedAt) : undefined, hasArabic: true })),
     ...blogPosts.map((article) => ({
       path: "/blog/" + article.slug,
-      lastModified: article.date ? new Date(article.date) : undefined,
-      hasArabic: Boolean(article.contentAr || article.rawHtmlAr),
+      lastModified: article.updatedAt ? new Date(article.updatedAt) : undefined,
+      hasArabic: Boolean(article.hasArabic),
     })),
   ];
 
@@ -90,3 +94,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return entries;
   });
 }
+
+type SitemapDoc = {slug: string; updatedAt?: string; hasArabic?: boolean};

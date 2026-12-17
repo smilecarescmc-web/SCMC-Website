@@ -1,0 +1,133 @@
+#sanity,
+#sanity > div {
+  min-height: 100dvh !important;
+}
+
+#sanity {
+  background: #07100e !important;
+  color: #f8fafc;
+  overflow: visible !important;
+  background-image: radial-gradient(ellipse at 50% 20%, rgba(16, 185, 129, .16), transparent 38%), radial-gradient(ellipse at 50% 100%, rgba(45, 212, 191, .08), transparent 42%) !important;
+}
+
+#sanity:has(.scmc-studio-login-brand) {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+#sanity [data-ui="Card"]:has(.scmc-studio-login-brand),
+#sanity div:has(> .scmc-studio-login-brand) {
+  background: rgba(16, 32, 28, .84) !important;
+  border: 1px solid rgba(52, 211, 153, .25) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .42), 0 0 90px rgba(16, 185, 129, .08) !important;
+  backdrop-filter: blur(18px);
+}
+
+#sanity [data-ui="Card"]:has(.scmc-studio-login-brand) button,
+#sanity [data-ui="Card"]:has(.scmc-studio-login-brand) a[role="button"] {
+  background: #10201c !important;
+  border: 1px solid #285346 !important;
+  border-radius: 12px !important;
+  color: #f8fafc !important;
+}
+
+#sanity [data-ui="Card"]:has(.scmc-studio-login-brand) button:hover,
+#sanity [data-ui="Card"]:has(.scmc-studio-login-brand) a[role="button"]:hover {
+  background: #17352c !important;
+  border-color: #34d399 !important;
+}
+
+html,
+body,
+body > div,
+#sanity {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  pointer-events: auto !important;
+}
+
+#sanity img[alt*="Sanity" i],
+#sanity svg[aria-label*="Sanity" i],
+#sanity [aria-label*="Sanity" i],
+#sanity a[href*="community.sanity.io"],
+#sanity a[href*="sanity.io/docs"],
+#sanity a[href*="sanity.io/help"],
+#sanity a[href*="sanity.io/manage"] {
+  display: none !important;
+}
+
+#sanity a[href*="sanity.io"] {
+  color: #a7c4b8;
+}
+
+#sanity a[href*="sanity.io"]:not([href*="api.sanity.io"]):not([href*="accounts.sanity.io"]):not([href*="auth"]),
+#sanity [data-testid*="community" i],
+#sanity [class*="community" i] {
+  display: none !important;
+}
+
+.scmc-studio-login-brand {
+  align-items: center;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  margin: 0 auto 20px;
+  max-width: 100%;
+  text-align: center;
+}
+
+.scmc-studio-login-brand img {
+  height: auto;
+  max-height: 70px;
+  max-width: min(240px, 70vw);
+  object-fit: contain;
+  width: auto;
+}
+
+.scmc-studio-login-brand strong {
+  color: #f8fafc;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+.scmc-studio-login-brand span {
+  color: #a7c4b8;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.scmc-studio-login-signature {
+  bottom: max(18px, env(safe-area-inset-bottom));
+  color: rgba(167, 196, 184, .72);
+  font-size: 11px;
+  font-weight: 500;
+  left: 0;
+  letter-spacing: .08em;
+  position: fixed;
+  right: 0;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+@media (max-width: 600px) {
+  .scmc-studio-login-brand strong { font-size: 20px; }
+  .scmc-studio-login-brand span { font-size: 13px; max-width: 280px; }
+}
+
+#sanity button,
+#sanity a {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.scmc-studio-login-card {
+  border: 1px solid rgba(52, 211, 153, .25);
+  border-radius: 24px;
+  background: rgba(16, 32, 28, .82);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .42), 0 0 90px rgba(16, 185, 129, .08);
+  backdrop-filter: blur(18px);
+}

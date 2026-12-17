@@ -1,4 +1,6 @@
 "use client";
+import { useCmsArray, useCmsImage, useCmsText } from "@/components/CmsContent";
+
 
 import Image from "next/image";
 import {
@@ -192,13 +194,16 @@ const discountPartners = [
 ];
 
 export function HomeWhyStandOut() {
+  const cmsText = useCmsText();
+  const cmsItems = useCmsArray('homePage', 'standOutItems');
+  const background = useCmsImage('homePage', 'standOutBackground', '/assets/smilecare-official/clinic/why-we-stand-out.jpg');
   const { ar } = useScmcLocale();
   const items = ar ? standOutAr : standOutEn;
 
   return (
     <section className="scmc-section scmc-standout">
       <Image
-        src="/assets/smilecare-official/clinic/why-we-stand-out.jpg"
+        src={background}
         alt=""
         fill
         sizes="100vw"
@@ -208,15 +213,15 @@ export function HomeWhyStandOut() {
       <div className="scmc-standout__veil" aria-hidden="true" />
       <div className="scmc-shell scmc-standout__content">
         <div className="scmc-standout__head">
-          <p className="scmc-eyebrow">{ar ? "لماذا سمايل كير" : "WHY SMILE CARE"}</p>
-          <h2>{ar ? "ماذا يميّزنا؟" : "Why We Stand Out"}</h2>
+          <p className="scmc-eyebrow">{cmsText("WHY SMILE CARE", "لماذا سمايل كير")}</p>
+          <h2>{cmsText("Why We Stand Out", "ماذا يميّزنا؟")}</h2>
         </div>
         <div className="scmc-standout__grid">
-          {items.map(({ title, body, Icon }) => (
+          {items.map(({ title, body, Icon }, index) => (
             <article className="scmc-standout__item" key={title}>
               <span className="scmc-standout__icon"><Icon size={24} strokeWidth={1.55} /></span>
-              <h3>{title}</h3>
-              <p>{body}</p>
+              <h3>{String(cmsItems?.[index]?.[ar ? 'titleAr' : 'titleEn'] || cmsText(standOutEn[index]?.title || title, standOutAr[index]?.title || title))}</h3>
+              <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(standOutEn[index]?.body || body, standOutAr[index]?.body || body))}</p>
             </article>
           ))}
         </div>
@@ -226,6 +231,8 @@ export function HomeWhyStandOut() {
 }
 
 export function HomeFaq() {
+  const cmsText = useCmsText();
+  const cmsItems = useCmsArray('homePage', 'faqItems');
   const { ar } = useScmcLocale();
   const items = ar ? faqAr : faqEn;
 
@@ -233,15 +240,15 @@ export function HomeFaq() {
     <section className="scmc-section scmc-section--soft scmc-home-faq">
       <div className="scmc-shell scmc-home-faq__layout">
         <div className="scmc-section-copy scmc-home-faq__intro">
-          <p className="scmc-eyebrow">{ar ? "الأسئلة الشائعة" : "FAQ"}</p>
-          <h2>{ar ? "يسعدنا أن نجيب على استفساراتكم" : "WE'RE GLAD TO ANSWER YOUR QUESTIONS"}</h2>
+          <p className="scmc-eyebrow">{cmsText("FAQ", "الأسئلة الشائعة")}</p>
+          <h2>{cmsText("WE'RE GLAD TO ANSWER YOUR QUESTIONS", "يسعدنا أن نجيب على استفساراتكم")}</h2>
         </div>
 
         <div className="scmc-home-faq__list">
           {items.map((item, index) => (
             <details className="scmc-home-faq__item" key={item.q} open={index === 0}>
-              <summary>{item.q}</summary>
-              <p>{item.a}</p>
+              <summary>{String(cmsItems?.[index]?.[ar ? 'titleAr' : 'titleEn'] || cmsText(faqEn[index]?.q || item.q, faqAr[index]?.q || item.q))}</summary>
+              <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(faqEn[index]?.a || item.a, faqAr[index]?.a || item.a))}</p>
             </details>
           ))}
         </div>
@@ -251,6 +258,9 @@ export function HomeFaq() {
 }
 
 export function HomeReviews() {
+  const cmsText = useCmsText();
+  const cmsItems = useCmsArray('homePage', 'testimonials');
+  const defaultImage = useCmsImage('homePage', 'testimonialDefaultImage', '/assets/smilecare-official/reviews/khalid.png');
   const { ar } = useScmcLocale();
   const items = ar ? reviewsAr : reviewsEn;
 
@@ -258,23 +268,23 @@ export function HomeReviews() {
     <section className="scmc-section scmc-home-reviews">
       <div className="scmc-shell scmc-home-reviews__layout">
         <div className="scmc-section-copy scmc-home-reviews__intro">
-          <p className="scmc-eyebrow">{ar ? "آراء المرضى" : "PATIENT REVIEWS"}</p>
-          <h2>{ar ? "المراجعة الصادقة من مرضانا" : "The Honest Review From Our Patients"}</h2>
-          <p>{ar ? "اكتشف ما قاله عملاؤنا عنا" : "Find what our clients said about us"}</p>
+          <p className="scmc-eyebrow">{cmsText("PATIENT REVIEWS", "آراء المرضى")}</p>
+          <h2>{cmsText("The Honest Review From Our Patients", "المراجعة الصادقة من مرضانا")}</h2>
+          <p>{cmsText("Find what our clients said about us", "اكتشف ما قاله عملاؤنا عنا")}</p>
         </div>
 
         <div className="scmc-home-reviews__rail">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <article className="scmc-review-card" key={item.name}>
               <span className="scmc-review-card__quote" aria-hidden="true">“</span>
-              <p>{item.quote}</p>
+              <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(reviewsEn[index]?.quote || item.quote, reviewsAr[index]?.quote || item.quote))}</p>
               <footer>
                 <div className="scmc-review-card__avatar">
-                  <Image src={item.image} alt="" fill sizes="58px" quality={65} />
+                  <Image src={String(cmsItems?.[index]?.imageUrl || (item.image || defaultImage))} alt="" fill sizes="58px" quality={65} />
                 </div>
                 <div>
-                  <strong>{item.name}</strong>
-                  <span>{ar ? "مراجعة" : "Review"}</span>
+                  <strong>{String(cmsItems?.[index]?.[ar ? 'labelAr' : 'labelEn'] || cmsText(reviewsEn[index]?.name || item.name, reviewsAr[index]?.name || item.name))}</strong>
+                  <span>{cmsText("Review", "مراجعة")}</span>
                 </div>
               </footer>
             </article>
@@ -286,17 +296,19 @@ export function HomeReviews() {
 }
 
 export function HomeCarePillars() {
+  const cmsText = useCmsText();
+  const cmsItems = useCmsArray('homePage', 'carePillars');
   const { ar } = useScmcLocale();
   const items = ar ? carePillarsAr : carePillarsEn;
 
   return (
-    <section className="scmc-section scmc-section--soft scmc-care-pillars" aria-label={ar ? "مزايا الرعاية" : "Care advantages"}>
+    <section className="scmc-section scmc-section--soft scmc-care-pillars" aria-label={cmsText("Care advantages", "مزايا الرعاية")}>
       <div className="scmc-shell scmc-care-pillars__grid">
         {items.map(({ title, body, Icon }, index) => (
           <article className={`scmc-care-pillar ${index % 2 ? "is-tinted" : ""}`} key={title}>
             <span className="scmc-care-pillar__icon"><Icon size={23} strokeWidth={1.45} /></span>
-            <h3>{title}</h3>
-            <p>{body}</p>
+            <h3>{String(cmsItems?.[index]?.[ar ? 'titleAr' : 'titleEn'] || cmsText(carePillarsEn[index]?.title || title, carePillarsAr[index]?.title || title))}</h3>
+            <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(carePillarsEn[index]?.body || body, carePillarsAr[index]?.body || body))}</p>
           </article>
         ))}
       </div>
@@ -305,6 +317,8 @@ export function HomeCarePillars() {
 }
 
 export function HomeSpecialDiscounts() {
+  const cmsText = useCmsText();
+  const cmsItems = useCmsArray('homePage', 'discountPartners');
   const { ar } = useScmcLocale();
 
   return (
@@ -312,18 +326,18 @@ export function HomeSpecialDiscounts() {
       <div className="scmc-shell">
         <div className="scmc-section-head">
           <div>
-            <p className="scmc-eyebrow">{ar ? "المزايا" : "BENEFITS"}</p>
-            <h2>{ar ? "خصومات خاصة" : "Special Discounts"}</h2>
+            <p className="scmc-eyebrow">{cmsText("BENEFITS", "المزايا")}</p>
+            <h2>{cmsText("Special Discounts", "خصومات خاصة")}</h2>
           </div>
         </div>
 
-        <div className="scmc-discount-strip" role="list" aria-label={ar ? "شركاء الخصومات" : "Discount partners"}>
-          {discountPartners.map((partner) => (
+        <div className="scmc-discount-strip" role="list" aria-label={cmsText("Discount partners", "شركاء الخصومات")}>
+          {discountPartners.map((partner, index) => (
             <div className="scmc-discount-logo" role="listitem" key={partner.name}>
-              <span>{partner.name}</span>
+              <span>{String(cmsItems?.[index]?.[ar ? 'labelAr' : 'labelEn'] || cmsText(partner.name, partner.name))}</span>
               <img
-                src={partner.src}
-                alt={partner.name}
+                src={String(cmsItems?.[index]?.imageUrl || partner.src)}
+                alt={String(cmsItems?.[index]?.[ar ? 'imageAltAr' : 'imageAltEn'] || partner.name)}
                 loading="lazy"
                 decoding="async"
                 fetchPriority="low"

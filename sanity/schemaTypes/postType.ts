@@ -154,6 +154,9 @@ export const postType = defineType({
       },
       group: 'settings',
     }),
+    defineField({name:'categoriesAr',title:'التصنيفات (عربي)',type:'array',of:[defineArrayMember({type:'string'})],options:{layout:'tags'},group:'settings'}),
+    defineField({name: 'displayOrder', title: 'Display Order', type: 'number', group: 'settings', initialValue: 100}),
+    defineField({name: 'isActive', title: 'Active / Published', type: 'boolean', group: 'settings', initialValue: true}),
     defineField({
       name: 'officialPostId',
       title: 'Legacy WordPress Post ID',

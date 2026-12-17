@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import Image from "next/image";
 import Link from "next/link";
@@ -8,6 +10,7 @@ import { useScmcLocale } from "@/lib/locale-client";
 import type { SanityDoctor } from "@/sanity/lib/fetchers";
 
 export function DoctorsClientView({ doctors }: { doctors: SanityDoctor[] }) {
+  const cmsText = useCmsText();
   const { ar, href } = useScmcLocale();
 
   return (
@@ -15,13 +18,11 @@ export function DoctorsClientView({ doctors }: { doctors: SanityDoctor[] }) {
       <section className="scmc-inner-hero">
         <div className="scmc-shell scmc-inner-hero__grid">
           <div>
-            <p className="scmc-eyebrow">{ar ? "الفريق الطبي" : "MEDICAL TEAM"}</p>
-            <h1>{ar ? "تعرّفوا إلى الفريق الذي يقف خلف رعايتكم." : "Meet the people behind the care."}</h1>
+            <p className="scmc-eyebrow">{cmsText("MEDICAL TEAM", "الفريق الطبي")}</p>
+            <h1>{cmsText("Meet the people behind the care.", "تعرّفوا إلى الفريق الذي يقف خلف رعايتكم.")}</h1>
           </div>
           <p>
-            {ar
-              ? "فريق متعدد التخصصات يجمع طب الأسنان العام والتخصصي وعلاج الجذور وجراحة الفم ضمن تجربة مريض واحدة."
-              : "A multidisciplinary team spanning general and specialist dentistry, endodontics and oral surgery in one coordinated patient experience."}
+            {cmsText("A multidisciplinary team spanning general and specialist dentistry, endodontics and oral surgery in one coordinated patient experience.", "فريق متعدد التخصصات يجمع طب الأسنان العام والتخصصي وعلاج الجذور وجراحة الفم ضمن تجربة مريض واحدة.")}
           </p>
         </div>
       </section>
@@ -46,7 +47,7 @@ export function DoctorsClientView({ doctors }: { doctors: SanityDoctor[] }) {
               <div className="scmc-doctor-card__body">
                 <p>{ar ? doctor.specialtyAr : doctor.specialtyEn}</p>
                 <h2>{ar ? doctor.nameAr : doctor.nameEn}</h2>
-                <span>{ar ? "عرض الملف الطبي" : "View profile"} <ArrowUpRight size={11} /></span>
+                <span>{cmsText("View profile", "عرض الملف الطبي")} <ArrowUpRight size={11} /></span>
               </div>
             </Link>
           ))}
@@ -54,11 +55,11 @@ export function DoctorsClientView({ doctors }: { doctors: SanityDoctor[] }) {
 
         <div className="scmc-shell scmc-directory-cta">
           <div>
-            <p className="scmc-eyebrow">{ar ? "الحجز" : "APPOINTMENTS"}</p>
-            <h2>{ar ? "غير متأكد من الاختصاصي المناسب؟" : "Not sure which specialist is right for you?"}</h2>
+            <p className="scmc-eyebrow">{cmsText("APPOINTMENTS", "الحجز")}</p>
+            <h2>{cmsText("Not sure which specialist is right for you?", "غير متأكد من الاختصاصي المناسب؟")}</h2>
           </div>
           <Link href={href("/contact#appointment")} className="scmc-button scmc-button--primary">
-            {ar ? "اطلب المساعدة في الحجز" : "Request appointment"} <ArrowUpRight size={13} />
+            {cmsText("Request appointment", "اطلب المساعدة في الحجز")} <ArrowUpRight size={13} />
           </Link>
         </div>
       </section>

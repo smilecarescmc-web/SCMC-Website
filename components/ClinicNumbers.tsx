@@ -1,4 +1,6 @@
 "use client";
+import { useCmsArray, useCmsText } from "@/components/CmsContent";
+
 
 import { BriefcaseMedical, Heart, Star, Stethoscope } from "lucide-react";
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -42,6 +44,8 @@ const stats = [
 const numberFormatter = new Intl.NumberFormat("en-US");
 
 export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
+  const cmsText = useCmsText();
+  const cmsStats = useCmsArray(variant === "compact" ? 'homePage' : 'aboutPage', 'statsItems');
   const { ar } = useScmcLocale();
   const compact = variant === "compact";
   const sectionRef = useRef<HTMLElement>(null);
@@ -141,14 +145,14 @@ export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
       <div className="scmc-shell">
         {compact ? (
           <div className="scmc-numbers__compact-head">
-            <p className="scmc-eyebrow">{ar ? "سمايل كير بالأرقام" : "SMILE CARE IN NUMBERS"}</p>
+            <p className="scmc-eyebrow">{cmsText("SMILE CARE IN NUMBERS", "سمايل كير بالأرقام")}</p>
             <p id="home-numbers-title" className="scmc-numbers__compact-title">
-              {ar ? "خبرة ممتدة، فريق متكامل، وثقة بُنيت على مر السنين." : "Experience, expertise and trust built over time."}
+              {cmsText("Experience, expertise and trust built over time.", "خبرة ممتدة، فريق متكامل، وثقة بُنيت على مر السنين.")}
             </p>
           </div>
         ) : (
           <div className="scmc-numbers__head">
-            <p className="scmc-eyebrow">{ar ? "سمايل كير بالأرقام" : "BY THE NUMBERS"}</p>
+            <p className="scmc-eyebrow">{cmsText("BY THE NUMBERS", "سمايل كير بالأرقام")}</p>
             <h2 id="about-numbers-title">
               {ar ? (
                 <>
@@ -162,33 +166,37 @@ export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
               )}
             </h2>
             <p>
-              {ar
-                ? "مركز طبي متكامل في رأس الخيمة يجمع الخبرة والتخصصات المتعددة والرعاية الموثوقة تحت سقف واحد."
-                : "Your Premier Medical Center in Ras al Khaimah and Medi Center in Ras Al Khaimah: Where Our Medical Centre Transforms into Your Trusted Medical Clinic"}
+              {cmsText("Your Premier Medical Center in Ras al Khaimah and Medi Center in Ras Al Khaimah: Where Our Medical Centre Transforms into Your Trusted Medical Clinic", "مركز طبي متكامل في رأس الخيمة يجمع الخبرة والتخصصات المتعددة والرعاية الموثوقة تحت سقف واحد.")}
             </p>
           </div>
         )}
 
         <div className="scmc-numbers__grid" role="list">
-          {stats.map(({ target, suffix, labelEn, labelAr, Icon }, index) => (
+          {stats.map(({ target: fallbackTarget, suffix: fallbackSuffix, labelEn, labelAr, Icon }, index) => {
+            const entry = cmsStats?.[index];
+            const target = Number(entry?.value || fallbackTarget);
+            const suffix = String(entry?.suffix || fallbackSuffix);
+            const englishLabel = String(entry?.labelEn || labelEn);
+            const arabicLabel = String(entry?.labelAr || labelAr);
+            return (
             <div
               className="scmc-number-stat"
               role="listitem"
-              key={labelEn}
+              key={englishLabel}
               style={{ "--scmc-stat-index": index } as CSSProperties}
             >
               <span className="scmc-number-stat__icon" aria-hidden="true">
                 <Icon size={compact ? 20 : 23} strokeWidth={1.45} />
               </span>
               <div className="scmc-number-stat__copy">
-                <strong aria-label={`${numberFormatter.format(target)}${suffix} ${ar ? labelAr : labelEn}`}>
+                <strong aria-label={`${numberFormatter.format(target)}${suffix} ${ar ? arabicLabel : englishLabel}`}>
                   <span data-count-target={target}>{numberFormatter.format(target)}</span>
                   {suffix ? <sup>{suffix}</sup> : null}
                 </strong>
-                <span>{ar ? labelAr : labelEn}</span>
+                <span>{ar ? arabicLabel : englishLabel}</span>
               </div>
             </div>
-          ))}
+          )})}
         </div>
       </div>
     </section>

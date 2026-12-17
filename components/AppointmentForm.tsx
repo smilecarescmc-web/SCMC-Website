@@ -1,4 +1,6 @@
 "use client";
+import { useCmsContent, useCmsText } from "@/components/CmsContent";
+
 
 import { FormEvent, useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -15,7 +17,13 @@ const arService: Record<string, string> = {
 };
 
 export function AppointmentForm() {
+  const cmsText = useCmsText();
+  const contactPage = useCmsContent()?.contactPage;
   const { ar } = useScmcLocale();
+  const formLabels = (ar ? contactPage?.formLabelsAr : contactPage?.formLabelsEn) as string[] | undefined;
+  const inquiryOptions = (ar ? contactPage?.inquiryOptionsAr : contactPage?.inquiryOptionsEn) as string[] | undefined;
+  const formLabel = (index: number, english: string, arabic: string) => formLabels?.[index] || cmsText(english, arabic);
+  const inquiryLabel = (index: number, english: string, arabic: string) => inquiryOptions?.[index] || cmsText(english, arabic);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState(services[0].title);
@@ -25,8 +33,9 @@ export function AppointmentForm() {
     [service]
   );
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const chat = window.open("about:blank", "_blank");
     const message = ar
       ? [
           "طلب موعد - مركز سمايل كير الطبي",
@@ -44,38 +53,62 @@ export function AppointmentForm() {
         ].join("\n");
 
     const number = clinic.whatsapp.replace(/\D/g, "");
-    window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    let referenceId = "";
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          patientName: name,
+          phoneNumber: phone,
+          departmentOrService: service,
+          preferredContactMethod: preference === "Phone call" ? "Phone Call" : "WhatsApp",
+          locale: ar ? "ar" : "en",
+        }),
+      });
+      if (response.ok) referenceId = (await response.json()).referenceId || "";
+    } catch {
+      // Keep the existing WhatsApp request available when server persistence is offline.
+    }
+    const finalMessage = referenceId ? `${message}\n${ar ? `رقم الطلب: ${referenceId}` : `Reference ID: ${referenceId}`}` : message;
+    const chatUrl = `https://wa.me/${number}?text=${encodeURIComponent(finalMessage)}`;
+    if (chat) {
+      chat.opener = null;
+      chat.location.href = chatUrl;
+    } else {
+      window.location.href = chatUrl;
+    }
   }
 
   return (
     <form className="scmc-booking-form" onSubmit={submit}>
       <div className="scmc-form-grid">
         <label>
-          <span>{ar ? "الاسم" : "Name"}</span>
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder={ar ? "الاسم الأول واسم العائلة" : "First & last name"} autoComplete="name" />
+          <span>{formLabel(0, "Name", "الاسم")}</span>
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder={formLabel(1, "First & last name", "الاسم الأول واسم العائلة")} autoComplete="name" />
         </label>
         <label>
-          <span>{ar ? "رقم الهاتف" : "Phone"}</span>
-          <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971" autoComplete="tel" inputMode="tel" />
+          <span>{formLabel(2, "Phone", "رقم الهاتف")}</span>
+          <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={formLabel(3, "+971", "+971")} autoComplete="tel" inputMode="tel" />
         </label>
         <label>
-          <span>{ar ? "الخدمة" : "Service"}</span>
+          <span>{formLabel(4, "Service", "الخدمة")}</span>
           <select value={service} onChange={(e) => setService(e.target.value)}>
-            {services.map((item) => <option key={item.key} value={item.title}>{ar ? arService[item.key] : item.title}</option>)}
+            {services.map((item) => <option key={item.key} value={item.title}>{cmsText(item.title, arService[item.key])}</option>)}
           </select>
         </label>
         <label>
-          <span>{ar ? "وسيلة المتابعة المفضلة" : "Preferred follow-up method"}</span>
+          <span>{formLabel(5, "Preferred follow-up method", "وسيلة المتابعة المفضلة")}</span>
           <select value={preference} onChange={(e) => setPreference(e.target.value)}>
-            <option value="WhatsApp">{ar ? "رسالة واتساب" : "WhatsApp text"}</option>
-            <option value="Phone call">{ar ? "مكالمة هاتفية" : "Phone call"}</option>
+            <option value="WhatsApp">{inquiryLabel(0, "WhatsApp text", "رسالة واتساب")}</option>
+            <option value="Phone call">{inquiryLabel(1, "Phone call", "مكالمة هاتفية")}</option>
           </select>
         </label>
       </div>
       <div className="scmc-form-foot">
-        <p>{ar ? "سيتم فتح طلب الموعد عبر واتساب ليؤكد فريق سمايل كير الوقت المناسب." : "Your request opens in WhatsApp so the Smile Care team can confirm the preferred time."}</p>
+        <p>{cmsText("Your request opens in WhatsApp so the Smile Care team can confirm the preferred time.", "سيتم فتح طلب الموعد عبر واتساب ليؤكد فريق سمايل كير الوقت المناسب.")}</p>
         <button type="submit">
-          {ar ? "إرسال طلب الموعد" : "Request appointment"}
+          {cmsText("Request appointment", "إرسال طلب الموعد")}
           <ArrowUpRight size={13} />
         </button>
       </div>

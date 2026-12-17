@@ -11,3 +11,5 @@ node_modules/
 .env.local
 .env.production
 qa-artifacts/
+.vercel
+.env*

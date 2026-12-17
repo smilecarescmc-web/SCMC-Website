@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import Image from "next/image";
 import Link from "next/link";
@@ -62,6 +64,7 @@ function DoctorPortrait({
 }
 
 export function DoctorsScrollDiscovery() {
+  const cmsText = useCmsText();
   const { ar, href } = useScmcLocale();
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -177,13 +180,13 @@ export function DoctorsScrollDiscovery() {
     <section
       ref={sectionRef}
       className="scmc-doctor-discovery scmc-doctor-discovery--home"
-      aria-label={ar ? "اكتشاف فريق سمايل كير الطبي" : "Discover Smile Care medical team"}
+      aria-label={cmsText("Discover Smile Care medical team", "اكتشاف فريق سمايل كير الطبي")}
     >
       <div className="scmc-doctor-discovery__sticky">
         <div className="scmc-shell scmc-doctor-discovery__head">
           <div>
-            <p className="scmc-eyebrow">{ar ? "الفريق الطبي" : "MEDICAL TEAM"}</p>
-            <h2>{ar ? "تعرّف على الفريق خلف الرعاية." : "Meet the team behind the care."}</h2>
+            <p className="scmc-eyebrow">{cmsText("MEDICAL TEAM", "الفريق الطبي")}</p>
+            <h2>{cmsText("Meet the team behind the care.", "تعرّف على الفريق خلف الرعاية.")}</h2>
           </div>
 
           <div className="scmc-doctor-discovery__head-side">
@@ -193,7 +196,7 @@ export function DoctorsScrollDiscovery() {
               <span>{String(officialDoctors.length).padStart(2, "0")}</span>
             </div>
             <Link href={href("/doctors")} className="scmc-text-link">
-              {ar ? "جميع الأطباء" : "All doctors"} <ArrowUpRight size={12} />
+              {cmsText("All doctors", "جميع الأطباء")} <ArrowUpRight size={12} />
             </Link>
           </div>
         </div>
@@ -220,7 +223,7 @@ export function DoctorsScrollDiscovery() {
                 <div className="scmc-doctor-discovery__body">
                   <p>{ar ? doctor.specialtyAr : doctor.specialtyEn}</p>
                   <h3>{ar ? doctor.nameAr : doctor.nameEn}</h3>
-                  <b>{ar ? "عرض الملف الطبي" : "View profile"} <ArrowUpRight size={11} /></b>
+                  <b>{cmsText("View profile", "عرض الملف الطبي")} <ArrowUpRight size={11} /></b>
                 </div>
               </Link>
             ))}
@@ -245,8 +248,8 @@ export function DoctorsScrollDiscovery() {
                     aria-pressed={mobilePaused}
                     aria-label={
                       mobilePaused
-                        ? (ar ? "استئناف حركة الأطباء" : "Resume doctor loop")
-                        : (ar ? "إيقاف حركة الأطباء" : "Pause doctor loop")
+                        ? (cmsText("Resume doctor loop", "استئناف حركة الأطباء"))
+                        : (cmsText("Pause doctor loop", "إيقاف حركة الأطباء"))
                     }
                   >
                     <DoctorPortrait
@@ -261,7 +264,7 @@ export function DoctorsScrollDiscovery() {
                     <p>{ar ? doctor.specialtyAr : doctor.specialtyEn}</p>
                     <h3>{ar ? doctor.nameAr : doctor.nameEn}</h3>
                     <Link href={href(`/doctors/${doctor.slug}`)} className="scmc-doctor-loop__link">
-                      {ar ? "الملف" : "Profile"} <ArrowUpRight size={10} />
+                      {cmsText("Profile", "الملف")} <ArrowUpRight size={10} />
                     </Link>
                   </div>
                 </article>

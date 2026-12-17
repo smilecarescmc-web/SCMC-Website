@@ -24,7 +24,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/wp-admin/", "/wp-includes/", "/wp-json/", "/xmlrpc.php", "/studio/"],
+        disallow: ["/wp-admin/", "/wp-includes/", "/wp-json/", "/xmlrpc.php", "/studio/", "/api/"],
       },
     ],
     sitemap: `${site}/sitemap.xml`,

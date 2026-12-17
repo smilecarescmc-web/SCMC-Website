@@ -1,4 +1,6 @@
 "use client";
+import { useCmsContent, useCmsImage, useCmsText } from "@/components/CmsContent";
+
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -7,10 +9,15 @@ import { useEffect, useState } from "react";
 import { useScmcLocale, stripLocale, localePath } from "@/lib/locale-client";
 
 export function SCMCHeaderV10() {
+  const cmsText = useCmsText();
+  const logo = useCmsImage('siteSettings', 'logo', '/assets/smilecare-official/brand/logo.png');
+  const siteSettings = useCmsContent()?.siteSettings;
+  const settingText = (field: string, fallback: string) => typeof siteSettings?.[field] === "string" ? siteSettings[field] as string : fallback;
   const currentPathname = usePathname();
   const isStudio = currentPathname?.startsWith("/studio");
 
   const { locale, ar, pathname, href } = useScmcLocale();
+  const clinicName = typeof siteSettings?.[ar ? "clinicNameAr" : "clinicNameEn"] === "string" ? siteSettings[ar ? "clinicNameAr" : "clinicNameEn"] as string : cmsText("Smile Care Medical Center", "مركز سمايل كير الطبي");
   const base = stripLocale(pathname);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -42,41 +49,42 @@ export function SCMCHeaderV10() {
 
   const labels = ar
     ? {
-        home: "الرئيسية",
-        services: "الخدمات",
-        doctors: "الأطباء",
-        about: "من نحن",
-        blog: "المدونة",
-        contact: "تواصل معنا",
-        book: "احجز موعداً",
-        navigation: "التنقل الرئيسي",
-        theme: theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن",
+        home: cmsText("Home", "الرئيسية"),
+        services: cmsText("Services", "الخدمات"),
+        doctors: cmsText("Doctors", "الأطباء"),
+        about: cmsText("About", "من نحن"),
+        blog: cmsText("Journal", "المدونة"),
+        contact: cmsText("Contact", "تواصل معنا"),
+        book: settingText("headerCtaAr", cmsText("Book appointment", "احجز موعداً")),
+        navigation: cmsText("Primary navigation", "التنقل الرئيسي"),
+        theme: theme === "dark" ? cmsText("Light mode", "الوضع الفاتح") : cmsText("Dark mode", "الوضع الداكن"),
       }
     : {
-        home: "Home",
-        services: "Services",
-        doctors: "Doctors",
-        about: "About",
-        blog: "Journal",
-        contact: "Contact",
-        book: "Book appointment",
-        navigation: "Primary navigation",
-        theme: theme === "dark" ? "Light mode" : "Dark mode",
+        home: cmsText("Home", "الرئيسية"),
+        services: cmsText("Services", "الخدمات"),
+        doctors: cmsText("Doctors", "الأطباء"),
+        about: cmsText("About", "من نحن"),
+        blog: cmsText("Journal", "المدونة"),
+        contact: cmsText("Contact", "تواصل معنا"),
+        book: settingText("headerCtaEn", cmsText("Book appointment", "احجز موعداً")),
+        navigation: cmsText("Primary navigation", "التنقل الرئيسي"),
+        theme: theme === "dark" ? cmsText("Light mode", "الوضع الفاتح") : cmsText("Dark mode", "الوضع الداكن"),
       };
 
+  const navOverrides = (ar ? siteSettings?.headerNavAr : siteSettings?.headerNavEn) as string[] | undefined;
   const navItems = [
-    ["/", labels.home],
-    ["/services", labels.services],
-    ["/doctors", labels.doctors],
-    ["/about", labels.about],
-    ["/blog", labels.blog],
-    ["/contact", labels.contact],
+    ["/", navOverrides?.[0] || labels.home],
+    ["/services", navOverrides?.[1] || labels.services],
+    ["/doctors", navOverrides?.[2] || labels.doctors],
+    ["/about", navOverrides?.[3] || labels.about],
+    ["/blog", navOverrides?.[4] || labels.blog],
+    ["/contact", navOverrides?.[5] || labels.contact],
   ] as const;
 
   return (
     <header className="scmc-header" data-menu-open={menuOpen ? "true" : "false"} style={isStudio ? { position: "relative", top: 0, left: 0, right: 0, transform: "none", margin: "12px auto" } : undefined}>
-      <Link className="scmc-header__brand" href={href("/")} aria-label={ar ? "الرئيسية" : "Smile Care home"}>
-        <img src="/assets/smilecare-official/brand/logo.png" alt="Smile Care Medical Center" />
+      <Link className="scmc-header__brand" href={href("/")} aria-label={cmsText("Smile Care home", "الرئيسية")}>
+        <img src={logo} alt={clinicName} />
       </Link>
 
       <nav className="scmc-header__nav" aria-label={labels.navigation}>
@@ -92,7 +100,7 @@ export function SCMCHeaderV10() {
       </nav>
 
       <div className="scmc-header__actions">
-        <a className="scmc-header__phone scmc-ltr-value" href="tel:+97172282080" dir="ltr"><bdi>+971 7 228 2080</bdi></a>
+        <a className="scmc-header__phone scmc-ltr-value" href={`tel:${settingText("phone", "+971 7 228 2080").replace(/\D/g, "")}`} dir="ltr"><bdi>{settingText("phone", "+971 7 228 2080")}</bdi></a>
         <Link
           className="scmc-header__icon scmc-header__locale"
           href={localePath(base, locale === "ar" ? "en" : "ar")}
@@ -108,7 +116,7 @@ export function SCMCHeaderV10() {
           className="scmc-header__icon scmc-header__menu"
           type="button"
           aria-expanded={menuOpen}
-          aria-label={menuOpen ? (ar ? "إغلاق القائمة" : "Close menu") : (ar ? "فتح القائمة" : "Open menu")}
+          aria-label={menuOpen ? (cmsText("Close menu", "إغلاق القائمة")) : (cmsText("Open menu", "فتح القائمة"))}
           onClick={() => setMenuOpen((value) => !value)}
         >
           {menuOpen ? <X size={18} /> : <Menu size={18} />}

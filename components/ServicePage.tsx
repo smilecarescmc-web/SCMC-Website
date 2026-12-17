@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
@@ -116,6 +118,7 @@ function serviceImage(service: Service | SanityService) {
 }
 
 export function ServicePage({ service }: { service: Service | SanityService }) {
+  const cmsText = useCmsText();
   const { ar, href } = useScmcLocale();
   const localized = arService[service.key] || {
     title: service.title,
@@ -145,9 +148,9 @@ export function ServicePage({ service }: { service: Service | SanityService }) {
             <p>{description}</p>
             <div className="scmc-action-row">
               <Link href={href("/contact#appointment")} className="scmc-button scmc-button--primary">
-                {ar ? "احجز موعداً" : "Book appointment"} <ArrowUpRight size={13} />
+                {cmsText("Book appointment", "احجز موعداً")} <ArrowUpRight size={13} />
               </Link>
-              <a href={clinic.bookingWhatsApp} target="_blank" rel="noreferrer" className="scmc-button scmc-button--ghost">{ar ? "واتساب" : "WhatsApp"}</a>
+              <a href={clinic.bookingWhatsApp} target="_blank" rel="noreferrer" className="scmc-button scmc-button--ghost">{cmsText("WhatsApp", "واتساب")}</a>
             </div>
           </div>
           <figure className="scmc-service-hero__media">
@@ -160,8 +163,8 @@ export function ServicePage({ service }: { service: Service | SanityService }) {
       <section className="scmc-section">
         <div className="scmc-shell scmc-story">
           <div className="scmc-section-copy">
-            <p className="scmc-eyebrow">{ar ? "نهج الرعاية" : "CARE APPROACH"}</p>
-            <h2>{ar ? "رعاية سريرية بلا أجواء سريرية تقليدية." : "Clinical care without the traditional clinical feel."}</h2>
+            <p className="scmc-eyebrow">{cmsText("CARE APPROACH", "نهج الرعاية")}</p>
+            <h2>{cmsText("Clinical care without the traditional clinical feel.", "رعاية سريرية بلا أجواء سريرية تقليدية.")}</h2>
             <p>{intro}</p>
           </div>
           <div className="scmc-benefit-list">
@@ -178,12 +181,12 @@ export function ServicePage({ service }: { service: Service | SanityService }) {
       <section className="scmc-section scmc-section--soft">
         <div className="scmc-shell scmc-cta-panel">
           <div>
-            <p className="scmc-eyebrow">{ar ? "الخطوة التالية" : "NEXT STEP"}</p>
-            <h2>{ar ? "ابدأ باستشارة." : "Start with a consultation."}</h2>
+            <p className="scmc-eyebrow">{cmsText("NEXT STEP", "الخطوة التالية")}</p>
+            <h2>{cmsText("Start with a consultation.", "ابدأ باستشارة.")}</h2>
             <p>{nextText}</p>
           </div>
           <Link href={href("/contact#appointment")} className="scmc-button scmc-button--primary">
-            {ar ? "طلب موعد" : "Request appointment"} <ArrowUpRight size={13} />
+            {cmsText("Request appointment", "طلب موعد")} <ArrowUpRight size={13} />
           </Link>
         </div>
       </section>

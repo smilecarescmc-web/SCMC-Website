@@ -54,6 +54,7 @@ export const serviceType = defineType({
       group: 'settings',
       initialValue: 1,
     }),
+    defineField({name: 'isActive', title: 'Active / Published', type: 'boolean', initialValue: true, group: 'settings'}),
 
     // English Content
     defineField({
@@ -176,6 +177,12 @@ export const serviceType = defineType({
       description: 'Tags displayed on the service card, e.g. COSMETIC DENTISTRY, IMPLANTS.',
       group: 'settings',
     }),
+    defineField({name: 'seo', title: 'SEO Metadata', type: 'object', group: 'settings', fields: [
+      defineField({name: 'metaTitleEn', title: 'Meta Title (English)', type: 'string'}),
+      defineField({name: 'metaTitleAr', title: 'Meta Title (Arabic)', type: 'string'}),
+      defineField({name: 'metaDescriptionEn', title: 'Meta Description (English)', type: 'text'}),
+      defineField({name: 'metaDescriptionAr', title: 'Meta Description (Arabic)', type: 'text'}),
+    ]}),
   ],
   preview: {
     select: {

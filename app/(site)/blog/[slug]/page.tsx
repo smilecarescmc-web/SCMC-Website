@@ -43,13 +43,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const hasArabic = Boolean(article.contentAr || article.rawHtmlAr);
   const content = locale === "ar" && hasArabic ? article.contentAr || article.rawHtmlAr || "" : article.contentEn || article.rawHtmlEn || "";
   const localizedTitle = locale === "ar" && article.titleAr ? article.titleAr : article.titleEn;
-  const metadataTitle = localizedTitle.length > 55
+  const fallbackTitle = localizedTitle.length > 55
     ? localizedTitle.slice(0, 54).replace(/\s+\S*$/, "") + "… | Smile Care"
     : localizedTitle + " | Smile Care";
+  const metadataTitle = (locale === "ar" ? article.seo?.metaTitleAr : article.seo?.metaTitleEn) || fallbackTitle;
+  const metadataDescription = (locale === "ar" ? article.seo?.metaDescriptionAr : article.seo?.metaDescriptionEn) || excerpt(content);
 
   return getScmcMetadata({
     title: metadataTitle,
-    description: excerpt(content),
+    description: metadataDescription,
     canonicalLocale: locale === "ar" && !hasArabic ? "en" : locale,
     includeArabicAlternate: hasArabic,
     index: locale !== "ar" || hasArabic,
@@ -105,6 +107,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
     sourceArUrl: article.sourceArUrl || null,
     date: article.date,
     categories: article.categories,
+    categoriesAr: article.categoriesAr,
     featuredImage: article.featuredImage,
     contentEn: article.contentEn || article.rawHtmlEn || "",
     contentAr: article.contentAr || article.rawHtmlAr || null,

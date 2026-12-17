@@ -148,6 +148,12 @@ export const doctorType = defineType({
       type: 'url',
       group: 'settings',
     }),
+    defineField({name: 'seo', title: 'SEO Metadata', type: 'object', group: 'settings', fields: [
+      defineField({name: 'metaTitleEn', title: 'Meta Title (English)', type: 'string'}),
+      defineField({name: 'metaTitleAr', title: 'Meta Title (Arabic)', type: 'string'}),
+      defineField({name: 'metaDescriptionEn', title: 'Meta Description (English)', type: 'text'}),
+      defineField({name: 'metaDescriptionAr', title: 'Meta Description (Arabic)', type: 'text'}),
+    ]}),
   ],
   preview: {
     select: {

@@ -3,31 +3,34 @@ import type { StructureResolver } from 'sanity/structure'
 // Desk structure configuration for Smile Care Medical Center Sanity Studio
 export const structure: StructureResolver = (S) =>
   S.list()
-    .title('Smile Care Content')
+    .title('Smile Care Control Room')
     .items([
+      ...(['siteSettings', 'homePage', 'aboutPage', 'contactPage'] as const).map((type) =>
+        S.listItem()
+          .id(type)
+          .title(({siteSettings: 'Site Settings', homePage: 'Home Page', aboutPage: 'About Page', contactPage: 'Contact Page'})[type])
+          .child(S.document().schemaType(type).documentId(type))
+      ),
+      S.divider(),
+      S.listItem().id('bookings').title('Patient Bookings (Mini CRM)').child(
+        S.documentTypeList('bookingLead').title('Patient Bookings').defaultOrdering([{field: 'submittedAt', direction: 'desc'}])
+      ),
       S.documentTypeListItem('doctor')
-        .title('Doctors & Medical Team')
+        .title('Doctors')
         .child(
           S.documentList()
             .title('Doctors')
             .filter('_type == "doctor"')
             .defaultOrdering([{ field: 'displayOrder', direction: 'asc' }])
         ),
+      S.documentTypeListItem('service').title('Medical Services'),
       S.documentTypeListItem('post')
-        .title('Blog Posts & Articles')
+        .title('Articles & Offers')
         .child(
           S.documentList()
             .title('Articles')
             .filter('_type == "post"')
             .defaultOrdering([{ field: 'date', direction: 'desc' }])
-        ),
-      S.documentTypeListItem('service')
-        .title('Clinical Services')
-        .child(
-          S.documentList()
-            .title('Services')
-            .filter('_type == "service"')
-            .defaultOrdering([{ field: 'displayOrder', direction: 'asc' }])
         ),
       S.divider(),
       ...S.documentTypeListItems().filter(

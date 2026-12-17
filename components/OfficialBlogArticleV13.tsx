@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -13,6 +15,7 @@ type Article = {
   sourceArUrl: string | null;
   date: string | null;
   categories: readonly string[];
+  categoriesAr?: readonly string[];
   featuredImage: string | null;
   contentEn: string;
   contentAr: string | null;
@@ -34,6 +37,7 @@ function localizeArticleLinks(html: string, locale: "en" | "ar") {
 }
 
 export function OfficialBlogArticleV13({ article, related = [] }: { article: Article; related?: Related[] }) {
+  const cmsText = useCmsText();
   const { ar, locale } = useScmcLocale();
   const hasArabic = Boolean(article.contentAr);
   const title = ar && article.titleAr ? article.titleAr : article.titleEn;
@@ -50,15 +54,15 @@ export function OfficialBlogArticleV13({ article, related = [] }: { article: Art
         <section className="scmc-inner-hero">
           <div className="scmc-shell scmc-inner-hero__grid">
             <div>
-              <p className="scmc-eyebrow">المقال</p>
-              <h1>هذا المقال متاح باللغة الإنجليزية فقط.</h1>
+              <p className="scmc-eyebrow">{cmsText("ARTICLE", "المقال")}</p>
+              <h1>{cmsText("This article is available in English only.", "هذا المقال متاح باللغة الإنجليزية فقط.")}</h1>
             </div>
             <div>
               <p style={{ color: "var(--scmc-text-soft)", marginBottom: 18 }}>
-                نحافظ على المحتوى الطبي المنشور رسمياً ولا نضيف ترجمة غير معتمدة للمقال.
+                {cmsText("We preserve officially published medical content and do not add unapproved translations.", "نحافظ على المحتوى الطبي المنشور رسمياً ولا نضيف ترجمة غير معتمدة للمقال.")}
               </p>
               <Link className="scmc-button scmc-button--primary" href={`/en/blog/${article.slug}`}>
-                فتح النسخة الإنجليزية
+                {cmsText("Open the English version", "فتح النسخة الإنجليزية")}
               </Link>
             </div>
           </div>
@@ -71,13 +75,13 @@ export function OfficialBlogArticleV13({ article, related = [] }: { article: Art
     <ScmcFrame>
       <article className="scmc-article" data-scmc-no-translate="true">
         <div className="scmc-shell scmc-article__head">
-          <Link href={`/${locale}/blog`} className="scmc-profile-back">{ar ? "العودة إلى المدونة" : "Back to journal"}</Link>
-          <p className="scmc-eyebrow">{ar ? "مقال سمايل كير" : "SMILE CARE ARTICLE"}</p>
+          <Link href={`/${locale}/blog`} className="scmc-profile-back">{cmsText("Back to journal", "العودة إلى المدونة")}</Link>
+          <p className="scmc-eyebrow">{cmsText("SMILE CARE ARTICLE", "مقال سمايل كير")}</p>
           <h1>{title}</h1>
           <div className="scmc-article__meta">
             {date ? <span>{date}</span> : null}
-            {article.categories.map((category) => <span key={category}>{ar ? "مقال طبي" : category}</span>)}
-            {ar && !hasArabic ? <span>EN · {ar ? "المصدر الرسمي" : "official source"}</span> : null}
+            {article.categories.map((category, index) => <span key={category}>{ar ? article.categoriesAr?.[index] || cmsText(category, "مقال طبي") : category}</span>)}
+            {ar && !hasArabic ? <span>EN · {cmsText("official source", "المصدر الرسمي")}</span> : null}
           </div>
         </div>
 
@@ -90,10 +94,10 @@ export function OfficialBlogArticleV13({ article, related = [] }: { article: Art
         <div className="scmc-shell scmc-article__layout">
           <div className="scmc-article__prose" dangerouslySetInnerHTML={{ __html: content }} />
           <aside className="scmc-article__aside">
-            <span>{ar ? "المصدر الرسمي" : "OFFICIAL SOURCE"}</span>
+            <span>{cmsText("OFFICIAL SOURCE", "المصدر الرسمي")}</span>
             <a href={source} target="_blank" rel="noopener noreferrer">smilecare.ae <ArrowUpRight size={11} /></a>
             <Link href={`/${locale}/contact#appointment`} className="scmc-button scmc-button--primary">
-              {ar ? "طلب موعد" : "Request appointment"}
+              {cmsText("Request appointment", "طلب موعد")}
             </Link>
           </aside>
         </div>
@@ -104,10 +108,10 @@ export function OfficialBlogArticleV13({ article, related = [] }: { article: Art
           <div className="scmc-shell">
             <div className="scmc-section-head">
               <div>
-                <p className="scmc-eyebrow">{ar ? "قراءة إضافية" : "CONTINUE READING"}</p>
-                <h2>{ar ? "مقالات ذات صلة" : "Related articles"}</h2>
+                <p className="scmc-eyebrow">{cmsText("CONTINUE READING", "قراءة إضافية")}</p>
+                <h2>{cmsText("Related articles", "مقالات ذات صلة")}</h2>
               </div>
-              <Link className="scmc-text-link" href={`/${locale}/blog`}>{ar ? "كل المقالات" : "All articles"} <ArrowUpRight size={11} /></Link>
+              <Link className="scmc-text-link" href={`/${locale}/blog`}>{cmsText("All articles", "كل المقالات")} <ArrowUpRight size={11} /></Link>
             </div>
             <div className="scmc-related-grid">
               {related.map((item) => (

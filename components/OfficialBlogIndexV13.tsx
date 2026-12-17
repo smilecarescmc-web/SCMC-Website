@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -11,6 +13,7 @@ type Card = {
   titleAr: string | null;
   date: string | null;
   categories: readonly string[];
+  categoriesAr?: readonly string[];
   featuredImage: string | null;
   hasArabic: boolean;
 };
@@ -25,6 +28,7 @@ function categoryLabel(category: string, ar: boolean) {
 }
 
 export function OfficialBlogIndexV13({ cards }: { cards: Card[] }) {
+  const cmsText = useCmsText();
   const { ar, locale } = useScmcLocale();
 
   const visibleCards = cards;
@@ -34,10 +38,10 @@ export function OfficialBlogIndexV13({ cards }: { cards: Card[] }) {
       <section className="scmc-inner-hero scmc-blog-intro">
         <div className="scmc-shell scmc-inner-hero__grid">
           <div>
-            <p className="scmc-eyebrow">{ar ? "المدونة" : "SMILE CARE JOURNAL"}</p>
-            <h1>{ar ? "قراءة طبية من خبرة سمايل كير." : "Medical reading from Smile Care."}</h1>
+            <p className="scmc-eyebrow">{cmsText("SMILE CARE JOURNAL", "المدونة")}</p>
+            <h1>{cmsText("Medical reading from Smile Care.", "قراءة طبية من خبرة سمايل كير.")}</h1>
           </div>
-          <p>{ar ? "مقالات ونصائح طبية من سمايل كير تساعدك على فهم خيارات العناية والعلاج بشكل أوضح." : "Medical insights from Smile Care to help you better understand your care and treatment options."}</p>
+          <p>{cmsText("Medical insights from Smile Care to help you better understand your care and treatment options.", "مقالات ونصائح طبية من سمايل كير تساعدك على فهم خيارات العناية والعلاج بشكل أوضح.")}</p>
         </div>
       </section>
 
@@ -58,11 +62,11 @@ export function OfficialBlogIndexV13({ cards }: { cards: Card[] }) {
                 <div className="scmc-blog-card__body">
                   <div className="scmc-blog-card__meta">
                     {date ? <span>{date}</span> : null}
-                    {article.categories[0] ? <span>{categoryLabel(article.categories[0], ar)}</span> : null}
+                    {article.categories[0] ? <span>{ar ? article.categoriesAr?.[0] || categoryLabel(article.categories[0], ar) : article.categories[0]}</span> : null}
                     {ar && !article.hasArabic ? <span>EN</span> : null}
                   </div>
                   <h2>{title}</h2>
-                  <span className="scmc-text-link">{ar ? "قراءة المقال" : "Read article"} <ArrowUpRight size={11} /></span>
+                  <span className="scmc-text-link">{cmsText("Read article", "قراءة المقال")} <ArrowUpRight size={11} /></span>
                 </div>
               </Link>
             );

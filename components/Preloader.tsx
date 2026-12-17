@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import { usePathname } from "next/navigation";
 import { useScmcLocale } from "@/lib/locale-client";
@@ -8,6 +10,7 @@ const LOGO = "/assets/smilecare-official/brand/logo.png";
 const CLEANUP_MS = 1700;
 
 export function Preloader() {
+  const cmsText = useCmsText();
   const pathname = usePathname();
   const { ar } = useScmcLocale();
   const [visible, setVisible] = useState(true);
@@ -44,8 +47,8 @@ export function Preloader() {
           <span />
         </div>
         <div className="scmc-v21-preloader__meta">
-          <span>{ar ? "مركز سمايل كير الطبي" : "Smile Care Medical Center"}</span>
-          <span>{ar ? "رأس الخيمة · 5080" : "Ras Al Khaimah · 5080"}</span>
+          <span>{cmsText("Smile Care Medical Center", "مركز سمايل كير الطبي")}</span>
+          <span>{cmsText("Ras Al Khaimah · 5080", "رأس الخيمة · 5080")}</span>
         </div>
       </div>
 

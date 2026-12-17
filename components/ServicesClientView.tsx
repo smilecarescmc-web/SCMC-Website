@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -30,6 +32,7 @@ function fallbackMedia(key: string) {
 }
 
 export function ServicesClientView({ services }: { services: SanityService[] }) {
+  const cmsText = useCmsText();
   const { ar, href } = useScmcLocale();
 
   return (
@@ -37,13 +40,11 @@ export function ServicesClientView({ services }: { services: SanityService[] }) 
       <section className="scmc-inner-hero">
         <div className="scmc-shell scmc-inner-hero__grid">
           <div>
-            <p className="scmc-eyebrow">{ar ? "الخدمات" : "SERVICES"}</p>
-            <h1>{ar ? "ستة أقسام، وتجربة مريض واحدة." : "Six departments, one patient experience."}</h1>
+            <p className="scmc-eyebrow">{cmsText("SERVICES", "الخدمات")}</p>
+            <h1>{cmsText("Six departments, one patient experience.", "ستة أقسام، وتجربة مريض واحدة.")}</h1>
           </div>
           <p>
-            {ar
-              ? "تجربة موحدة تجمع طب الأسنان والجلدية والتجميل والليزر والمختبر ضمن بيئة هادئة ومنظمة."
-              : "A coordinated medical experience bringing dentistry, dermatology, aesthetics, laser and laboratory care together in one calm environment."}
+            {cmsText("A coordinated medical experience bringing dentistry, dermatology, aesthetics, laser and laboratory care together in one calm environment.", "تجربة موحدة تجمع طب الأسنان والجلدية والتجميل والليزر والمختبر ضمن بيئة هادئة ومنظمة.")}
           </p>
         </div>
       </section>

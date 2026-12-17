@@ -1,4 +1,6 @@
 "use client";
+import { useCmsText } from "@/components/CmsContent";
+
 
 import Image from "next/image";
 import Link from "next/link";
@@ -50,24 +52,26 @@ function PageHero({ eyebrow, title, body }: { eyebrow: string; title: string; bo
 }
 
 export function FaqsPage() {
+  const cmsText = useCmsText();
   const { ar, href } = useScmcLocale();
   const items = ar ? faqAr : faqEn;
   return (
     <ScmcFrame>
-      <PageHero eyebrow={ar ? "الأسئلة الشائعة" : "FAQ"} title={ar ? "إجابات واضحة قبل زيارتك." : "Clear answers before your visit."} body={ar ? "معلومات مختصرة حول الموقع والخدمات والتأمين وطلب المواعيد." : "Quick information about location, services, insurance and appointment requests."} />
+      <PageHero eyebrow={cmsText("FAQ", "الأسئلة الشائعة")} title={cmsText("Clear answers before your visit.", "إجابات واضحة قبل زيارتك.")} body={cmsText("Quick information about location, services, insurance and appointment requests.", "معلومات مختصرة حول الموقع والخدمات والتأمين وطلب المواعيد.")} />
       <section className="scmc-section scmc-section--soft"><div className="scmc-shell scmc-support-faq">
         {items.map((item, index) => <details className="scmc-home-faq__item" key={item.q} open={index === 0}><summary>{item.q}</summary><p>{item.a}</p></details>)}
       </div></section>
-      <section className="scmc-section scmc-section--cta"><div className="scmc-shell scmc-cta-panel"><div><p className="scmc-eyebrow">{ar ? "تحتاج مساعدة؟" : "NEED HELP?"}</p><h2>{ar ? "تواصل مباشرة مع الفريق." : "Talk directly with the team."}</h2></div><Link className="scmc-button scmc-button--primary" href={href("/contact#appointment")}>{ar ? "طلب موعد" : "Request appointment"}</Link></div></section>
+      <section className="scmc-section scmc-section--cta"><div className="scmc-shell scmc-cta-panel"><div><p className="scmc-eyebrow">{cmsText("NEED HELP?", "تحتاج مساعدة؟")}</p><h2>{cmsText("Talk directly with the team.", "تواصل مباشرة مع الفريق.")}</h2></div><Link className="scmc-button scmc-button--primary" href={href("/contact#appointment")}>{cmsText("Request appointment", "طلب موعد")}</Link></div></section>
     </ScmcFrame>
   );
 }
 
 export function ClinicGalleryPage() {
+  const cmsText = useCmsText();
   const { ar } = useScmcLocale();
   return (
     <ScmcFrame>
-      <PageHero eyebrow={ar ? "معرض العيادة" : "CLINIC GALLERY"} title={ar ? "مساحة صُممت حول الراحة." : "A space designed around comfort."} body={ar ? "صور حقيقية من مركز سمايل كير الطبي في رأس الخيمة." : "Authentic views from Smile Care Medical Center in Ras Al Khaimah."} />
+      <PageHero eyebrow={cmsText("CLINIC GALLERY", "معرض العيادة")} title={cmsText("A space designed around comfort.", "مساحة صُممت حول الراحة.")} body={cmsText("Authentic views from Smile Care Medical Center in Ras Al Khaimah.", "صور حقيقية من مركز سمايل كير الطبي في رأس الخيمة.")} />
       <section className="scmc-section"><div className="scmc-shell scmc-gallery-grid">
         {gallery.map((src, index) => <figure className={`scmc-gallery-item ${index === 0 || index === 5 ? "is-wide" : ""}`} key={src}><Image src={src} alt={ar ? `مركز سمايل كير الطبي - صورة ${index + 1}` : `Smile Care Medical Center — clinic view ${index + 1}`} fill sizes={index === 0 || index === 5 ? "(max-width: 768px) 100vw, 66vw" : "(max-width: 768px) 100vw, 33vw"} quality={62} /></figure>)}
       </div></section>
@@ -76,17 +80,19 @@ export function ClinicGalleryPage() {
 }
 
 export function EventsPage() {
+  const cmsText = useCmsText();
   const { ar } = useScmcLocale();
   const items = ar ? eventsAr : eventsEn;
   return (
     <ScmcFrame>
-      <PageHero eyebrow={ar ? "الفعاليات" : "EVENTS"} title={ar ? "محطات من مجتمع سمايل كير." : "Moments from the Smile Care community."} body={ar ? "مشاركات وفعاليات موثقة ضمن مسيرة المركز في رأس الخيمة." : "Selected documented milestones and community events from Smile Care in Ras Al Khaimah."} />
+      <PageHero eyebrow={cmsText("EVENTS", "الفعاليات")} title={cmsText("Moments from the Smile Care community.", "محطات من مجتمع سمايل كير.")} body={cmsText("Selected documented milestones and community events from Smile Care in Ras Al Khaimah.", "مشاركات وفعاليات موثقة ضمن مسيرة المركز في رأس الخيمة.")} />
       <section className="scmc-section scmc-section--soft"><div className="scmc-shell scmc-events-grid">{items.map((item, index) => <article className="scmc-event-card" key={item.title}><span>{String(index + 1).padStart(2, "0")}</span><h2>{item.title}</h2><p>{item.body}</p></article>)}</div></section>
     </ScmcFrame>
   );
 }
 
 export function PrivacyPolicyPage() {
+  const cmsText = useCmsText();
   const { ar } = useScmcLocale();
   const sections = ar ? [
     ["المعلومات التي قد نجمعها", "تشمل البيانات التي يقدمها المريض أو المستخدم مثل بيانات الهوية والتواصل، التاريخ الطبي وطب الأسنان، الوثائق العلاجية، المراسلات والتعليقات، إضافة إلى بيانات استخدام الموقع عند تفعيل أدوات التحليل."],
@@ -103,8 +109,8 @@ export function PrivacyPolicyPage() {
   ];
   return (
     <ScmcFrame>
-      <PageHero eyebrow={ar ? "الخصوصية" : "PRIVACY"} title={ar ? "سياسة الخصوصية." : "Privacy Policy."} body={ar ? "ملخص واضح لكيفية تعامل مركز سمايل كير مع المعلومات الشخصية والطبية." : "A clear summary of how Smile Care handles personal and health-related information."} />
-      <section className="scmc-section"><div className="scmc-shell scmc-policy-stack">{sections.map(([title, body], index) => <article className="scmc-policy-card" key={title}><span>{String(index + 1).padStart(2, "0")}</span><div><h2>{title}</h2><p>{body}</p></div></article>)}<p className="scmc-policy-note">{ar ? "نموذج طلب الموعد في هذا الموقع يفتح الطلب عبر واتساب لإرساله إلى فريق سمايل كير." : "The appointment request form on this website opens the request in WhatsApp for delivery to the Smile Care team."}</p></div></section>
+      <PageHero eyebrow={cmsText("PRIVACY", "الخصوصية")} title={cmsText("Privacy Policy.", "سياسة الخصوصية.")} body={cmsText("A clear summary of how Smile Care handles personal and health-related information.", "ملخص واضح لكيفية تعامل مركز سمايل كير مع المعلومات الشخصية والطبية.")} />
+      <section className="scmc-section"><div className="scmc-shell scmc-policy-stack">{sections.map(([title, body], index) => <article className="scmc-policy-card" key={title}><span>{String(index + 1).padStart(2, "0")}</span><div><h2>{title}</h2><p>{body}</p></div></article>)}<p className="scmc-policy-note">{cmsText("The appointment request form on this website opens the request in WhatsApp for delivery to the Smile Care team.", "نموذج طلب الموعد في هذا الموقع يفتح الطلب عبر واتساب لإرساله إلى فريق سمايل كير.")}</p></div></section>
     </ScmcFrame>
   );
 }

@@ -3,6 +3,7 @@ import { getDoctorBySlug, getDoctors } from "@/sanity/lib/fetchers";
 import { OfficialDoctorPage } from "@/components/OfficialDoctorPage";
 import { getScmcMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
 export const revalidate = 60;
 
@@ -19,10 +20,13 @@ export async function generateMetadata({
   const { slug } = await params;
   const doctor = await getDoctorBySlug(slug);
   if (!doctor) return {};
+  const locale = (await headers()).get("x-scmc-locale") === "ar" ? "ar" : "en";
+  const seoTitle = locale === "ar" ? doctor.seo?.metaTitleAr : doctor.seo?.metaTitleEn;
+  const seoDescription = locale === "ar" ? doctor.seo?.metaDescriptionAr : doctor.seo?.metaDescriptionEn;
 
   return getScmcMetadata({
-    title: `${doctor.nameEn} | Smile Care Medical Center`,
-    description: doctor.noteEn,
+    title: seoTitle || `${doctor.nameEn} | Smile Care Medical Center`,
+    description: seoDescription || doctor.noteEn,
   });
 }
 

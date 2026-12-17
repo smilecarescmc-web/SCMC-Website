@@ -10,6 +10,10 @@ import { getScmcMetadata, SITE_ORIGIN } from "@/lib/seo";
 import { Almarai } from "next/font/google";
 import Script from "next/script";
 import { SCMCGoogleAnalyticsPageViews } from "@/components/SCMCGoogleAnalyticsPageViews";
+import { draftMode } from "next/headers";
+import { DraftVisualEditing } from "@/components/DraftVisualEditing";
+import { CmsContentProvider } from "@/components/CmsContent";
+import { getPublicSiteContent } from "@/sanity/lib/fetch";
 import "./globals.css";
 
 const GOOGLE_ANALYTICS_ID = "G-ZEZJCE50MQ";
@@ -79,11 +83,14 @@ const clinicStructuredData = [
 ];
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { isEnabled: isDraftMode } = await draftMode();
   const requestHeaders = await headers();
   const locale = requestHeaders.get("x-scmc-locale") === "ar" ? "ar" : "en";
+  const siteContent = await getPublicSiteContent(isDraftMode);
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={almarai.variable}>
+        <CmsContentProvider content={siteContent}>
         <noscript>
           <iframe
             src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
@@ -164,6 +171,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Preloader />
         <SCMCHeaderV10 />
         <PageTransition>{children}</PageTransition>
+        {isDraftMode && <DraftVisualEditing />}
+        </CmsContentProvider>
       </body>
     </html>
   );
