@@ -85,7 +85,7 @@ export function ControlRoomFrame({children, writeReady, authenticated}: {childre
         {!writeReady && <div className={styles.readonlyBanner} role="status"><ShieldCheck size={18} /><div><strong>Read-only preview</strong><span>Connect a Sanity write token and Control Room access key to enable publishing actions.</span></div></div>}
         {writeReady && !authenticated && <section className={styles.accessPanel}>
           <div><span className={styles.eyebrow}>SECURE EDITING</span><h2>Sign in to manage clinic content</h2><p>Enter the Control Room access key to enable publishing actions for this session.</p></div>
-          <form action={signInToControlRoom} className={styles.accessForm}><label htmlFor="control-room-access-key">Access key</label><input id="control-room-access-key" name="accessKey" type="password" autoComplete="current-password" required /><button type="submit">Unlock editing</button></form>
+          <form action={signInToControlRoom} className={styles.accessForm} onSubmit={(event) => {const returnTo = event.currentTarget.elements.namedItem('returnTo'); if (returnTo instanceof HTMLInputElement) returnTo.value = window.location.pathname + window.location.search}}><input type="hidden" name="returnTo" value="/control-room" /><label htmlFor="control-room-access-key">Access key</label><input id="control-room-access-key" name="accessKey" type="password" autoComplete="current-password" required /><button type="submit">Unlock editing</button></form>
         </section>}
         {children}
       </main>

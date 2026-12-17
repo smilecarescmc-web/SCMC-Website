@@ -12,7 +12,12 @@
   --cr-shadow: 0 20px 60px rgba(0, 0, 0, .2);
   min-height: 100dvh;
   box-sizing: border-box;
-  padding: 18px;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding: 18px 28px;
+  overflow-x: clip;
   color: var(--cr-text);
   background: radial-gradient(ellipse at 80% 0%, rgba(16, 185, 129, .1), transparent 30%), var(--cr-bg);
   font-family: Inter, "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
@@ -36,12 +41,14 @@
 }
 
 .sidebar {
-  position: fixed;
+  position: sticky;
   z-index: 20;
-  inset: 18px auto 18px 18px;
+  top: 18px;
   display: flex;
   flex-direction: column;
-  width: 254px;
+  width: 260px;
+  height: calc(100dvh - 36px);
+  box-sizing: border-box;
   padding: 24px 16px 17px;
   border: 1px solid var(--cr-line);
   border-radius: 24px;
@@ -68,7 +75,7 @@
 .protectedNote svg { color: var(--cr-accent); }
 .sidebarCredit { color: var(--cr-faint); font-size: 10px; letter-spacing: .04em; }
 
-.mainColumn { min-height: calc(100dvh - 36px); margin-left: 272px; }
+.mainColumn { min-width: 0; min-height: calc(100dvh - 36px); margin-left: 0; }
 .topbar { position: sticky; z-index: 10; top: 18px; display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border: 1px solid var(--cr-line); border-radius: 19px; background: var(--cr-panel); box-shadow: 0 12px 34px rgba(0,0,0,.08); backdrop-filter: blur(16px); }
 .topbarTitle { display: flex; align-items: center; gap: 11px; color: var(--cr-text); font-size: 14px; letter-spacing: -.02em; }
 .topbarTitle b { font-weight: 700; }
@@ -81,7 +88,7 @@
 .signOut { color: var(--cr-muted); }
 .mobileMenu, .closeNav { display: none; }
 
-.content { width: min(100%, 1440px); margin: 0 auto; padding: 30px 8px 42px; }
+.content { width: 100%; max-width: 1440px; min-width: 0; box-sizing: border-box; margin: 0 auto; padding: 32px clamp(8px, 1.6vw, 20px) 42px; }
 .pageFooter { display: flex; justify-content: space-between; gap: 16px; padding: 18px 12px 6px; color: var(--cr-faint); font-size: 11px; }
 .pageFooter span { display: inline-flex; align-items: center; gap: 7px; }
 .readonlyBanner, .accessPanel { display: flex; align-items: center; gap: 13px; margin-bottom: 24px; padding: 15px 18px; border: 1px solid var(--cr-line); border-radius: 15px; background: var(--cr-panel); }
@@ -217,6 +224,31 @@
 .settingsFieldGrid .fullField { grid-column: 1 / -1; }
 .infoNote { margin-bottom: 13px; color: var(--cr-muted); }
 .infoNote svg { flex: 0 0 auto; color: var(--cr-accent); }
+.marketingForm { padding: 19px; border: 1px solid var(--cr-line); border-radius: 20px; background: var(--cr-panel); box-shadow: var(--cr-shadow); }
+.marketingIntro { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 1px 1px 18px; }
+.marketingIntro h2 { margin: 6px 0; color: var(--cr-text); font-size: 19px; letter-spacing: -.025em; }
+.marketingIntro p { max-width: 620px; margin: 0; color: var(--cr-muted); font-size: 12px; line-height: 1.6; }
+.privateMark { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid var(--cr-line); border-radius: 999px; color: var(--cr-muted); font-size: 10px; white-space: nowrap; }
+.privateMark svg { color: var(--cr-accent); }
+.integrationGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.integrationCard { min-width: 0; padding: 16px; border: 1px solid var(--cr-line); border-radius: 16px; background: var(--cr-panel-solid); }
+.integrationHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 11px; margin-bottom: 13px; }
+.integrationHeader h3 { margin: 0; color: var(--cr-text); font-size: 13px; font-weight: 650; line-height: 1.4; }
+.integrationHeader > div > span { display: block; margin-top: 4px; color: var(--cr-faint); font-size: 10px; }
+.statusBadge { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--cr-line); border-radius: 999px; font-size: 9px; font-weight: 650; }
+.statusBadge > span { width: 6px; height: 6px; border-radius: 50%; }
+.statusConnected { border-color: rgba(52,211,153,.24); color: var(--cr-accent); background: rgba(52,211,153,.07); }
+.statusConnected > span { background: #34d399; box-shadow: 0 0 9px rgba(52,211,153,.5); }
+.statusMissing { color: var(--cr-faint); background: rgba(128,148,138,.05); }
+.statusMissing > span { background: #87978f; }
+.integrationFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.integrationFields .field:only-child { grid-column: 1 / -1; }
+.integrationFields .field input { min-width: 0; }
+.inlineHint, .inlineError { min-height: 29px; }
+.inlineError { color: #e89999 !important; }
+.shell[data-theme="light"] .inlineError { color: #b42318 !important; }
+.shell[data-theme="light"] .statusConnected { color: #0c5d49; }
+.shell[data-theme="light"] .statusMissing { color: #63766d; }
 
 @media (max-width: 1100px) {
   .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -242,6 +274,9 @@
   .bookingUpdate select { flex: 1; }
   .bookingUpdate button { padding: 0 10px; }
   .languageColumns, .settingsFieldGrid { grid-template-columns: 1fr; }
+  .integrationGrid { grid-template-columns: 1fr; }
+  .marketingIntro { align-items: flex-start; flex-direction: column; }
+  .integrationFields { grid-template-columns: 1fr; }
   .formActions { align-items: flex-start; flex-direction: column; }
   .formActions .primaryButton { width: 100%; }
   .drawer { padding: 20px 17px; }
@@ -262,12 +297,13 @@
 }
 
 @media (max-width: 1020px) {
-  .sidebar { width: 218px; }
-  .mainColumn { margin-left: 236px; }
+  .shell { grid-template-columns: 220px minmax(0, 1fr); gap: 18px; padding-inline: 18px; }
+  .sidebar { width: 220px; }
+  .content { padding-inline: 8px; }
 }
 
 @media (max-width: 760px) {
-  .shell { padding: 10px; }
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 10px; }
   .sidebar { display: none; }
   .mainColumn { min-height: calc(100dvh - 20px); margin-left: 0; }
   .topbar { top: 10px; min-height: 58px; gap: 9px; padding: 0 11px; border-radius: 15px; }

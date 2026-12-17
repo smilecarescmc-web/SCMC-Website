@@ -63,7 +63,8 @@ export async function signInToControlRoom(formData: FormData) {
     path: '/control-room', maxAge: 60 * 60 * 8,
   })
   revalidatePath('/control-room', 'layout')
-  redirect('/control-room')
+  const returnTo = safeText(formData.get('returnTo'), 300)
+  redirect(returnTo.startsWith('/control-room') && !returnTo.startsWith('//') ? returnTo : '/control-room')
 }
 
 export async function signOutOfControlRoom() {
@@ -96,8 +97,25 @@ export async function saveSingleton(formData: FormData) {
     const image = await uploadImage(formData, 'contactImage')
     if (image) patch.contactImage = image
   }
-  await sanity.patch(id).set(patch).commit()
+  const draftId = `drafts.${id}`
+  const rawClient = sanity.withConfig({perspective: 'raw'})
+  const draft = await rawClient.getDocument(draftId)
+  if (draft) {
+    const {_id: _draftId, _rev: _draftRev, _createdAt: _draftCreatedAt, _updatedAt: _draftUpdatedAt, ...draftFields} = draft
+    const publishedDocument = {...draftFields, ...patch, _id: id, _type: id}
+    await sanity.transaction().createOrReplace(publishedDocument).delete(draftId).commit()
+  } else {
+    await sanity.transaction()
+      .createIfNotExists({_id: id, _type: id})
+      .patch(id, (document) => document.set(patch))
+      .commit()
+  }
   revalidatePath('/control-room', 'layout')
+  if (id === 'siteSettings') {
+    const requestedTab = safeText(formData.get('settingsTab'), 24)
+    const tab = ['clinic', 'content', 'marketing'].includes(requestedTab) ? requestedTab : 'clinic'
+    redirect(`/control-room/settings?tab=${tab}&saved=1`)
+  }
   redirect(`/control-room/pages?page=${id}&saved=1`)
 }
 

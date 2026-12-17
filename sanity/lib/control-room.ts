@@ -75,8 +75,23 @@ export async function getControlRoomBookings(): Promise<ControlRoomBooking[]> {
 
 export async function getControlRoomSingleton(id: string): Promise<ControlRoomSingleton | null> {
   if (!['siteSettings', 'homePage', 'aboutPage', 'contactPage'].includes(id)) return null
-  try { return await safeFetch('*[_id == $id][0]{...,"heroImageUrl":heroImage.asset->url,"contactImageUrl":contactImage.asset->url}', {id}) }
-  catch { return null }
+  try {
+    const token = process.env.SANITY_API_READ_TOKEN || process.env.SANITY_API_WRITE_TOKEN || process.env.SANITY_API_TOKEN
+    const singletonClient = token
+      ? client.withConfig({useCdn: false, perspective: 'raw', token})
+      : client.withConfig({useCdn: false})
+    const draftId = `drafts.${id}`
+    const documents = await singletonClient.fetch<ControlRoomSingleton[]>(
+      '*[_id in [$id, $draftId]]{...,"heroImageUrl":heroImage.asset->url,"contactImageUrl":contactImage.asset->url}',
+      {id, draftId},
+      {cache: 'no-store'},
+    )
+    return documents.find((document) => document._id === draftId)
+      || documents.find((document) => document._id === id)
+      || {_id: id, _type: id}
+  } catch {
+    return {_id: id, _type: id}
+  }
 }
 
 export function controlRoomWriteReady() {

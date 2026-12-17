@@ -1,6 +1,6 @@
 'use client'
 
-import {useMemo, useState, type ReactNode} from 'react'
+import {useEffect, useMemo, useState, type ReactNode} from 'react'
 import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, ArrowRight, BadgeCheck, CalendarCheck2, Check, FileText, ImagePlus, Search, ShieldCheck, Stethoscope, X} from 'lucide-react'
 import {createCatalogItem, saveCatalogItem, saveSingleton, updateBooking} from './actions'
@@ -127,6 +127,7 @@ function SingletonField({field, value, disabled}: {field: FieldSpec; value: unkn
 }
 
 export function SingletonEditor({id, document, canEdit, saved = false}: {id: 'homePage' | 'aboutPage' | 'contactPage'; document: Record<string, unknown> | null; canEdit: boolean; saved?: boolean}) {
+  const values = document || {_id: id, _type: id}
   const configs: Record<typeof id, {en: FieldSpec[]; ar: FieldSpec[]; extra: FieldSpec[]}> = {
     homePage: {en: [{name: 'eyebrowEn', label: 'Eyebrow · English'}, {name: 'headlineEn', label: 'Headline · English', multiline: true}, {name: 'subheadlineEn', label: 'Subheadline · English', multiline: true}, {name: 'primaryCtaEn', label: 'Primary CTA · English'}, {name: 'secondaryCtaEn', label: 'Secondary CTA · English'}], ar: [{name: 'eyebrowAr', label: 'العنوان التمهيدي · العربية'}, {name: 'headlineAr', label: 'العنوان الرئيسي · العربية', multiline: true}, {name: 'subheadlineAr', label: 'العنوان الفرعي · العربية', multiline: true}, {name: 'primaryCtaAr', label: 'الإجراء الرئيسي · العربية'}, {name: 'secondaryCtaAr', label: 'الإجراء الثانوي · العربية'}], extra: [{name: 'heroImage', label: 'Hero image', image: true}]},
     aboutPage: {en: [{name: 'eyebrowEn', label: 'Eyebrow · English'}, {name: 'headlineEn', label: 'Headline · English', multiline: true}, {name: 'subheadlineEn', label: 'Subheadline · English', multiline: true}, {name: 'storyEn', label: 'Clinic story · English', multiline: true}, {name: 'missionEn', label: 'Mission · English', multiline: true}, {name: 'visionEn', label: 'Vision · English', multiline: true}], ar: [{name: 'eyebrowAr', label: 'العنوان التمهيدي · العربية'}, {name: 'headlineAr', label: 'العنوان الرئيسي · العربية', multiline: true}, {name: 'subheadlineAr', label: 'العنوان الفرعي · العربية', multiline: true}, {name: 'storyAr', label: 'قصة العيادة · العربية', multiline: true}, {name: 'missionAr', label: 'رسالتنا · العربية', multiline: true}, {name: 'visionAr', label: 'رؤيتنا · العربية', multiline: true}], extra: [{name: 'heroImage', label: 'Hero image', image: true}]},
@@ -134,16 +135,15 @@ export function SingletonEditor({id, document, canEdit, saved = false}: {id: 'ho
   }
   const fields = configs[id]
   return <>
-    {!document && <div className={styles.emptyState}><span className={styles.emptyIcon}><FileText size={22} /></span><h2>Page content is not available</h2><p>The singleton could not be loaded from Sanity. Check dataset access and try refreshing.</p></div>}
-    {document && <form action={saveSingleton} className={styles.editorForm}><input type="hidden" name="documentId" value={id} />
+    <form action={saveSingleton} className={styles.editorForm}><input type="hidden" name="documentId" value={id} />
       {saved && <div className={styles.successNotice} role="status"><Check size={16} /> Page changes were saved.</div>}
       <div className={styles.languageColumns}>
-        <fieldset className={styles.languageFieldset}><legend><span className={styles.languageBadge}>EN</span> English <small>Left to right</small></legend>{fields.en.map((field) => <SingletonField key={field.name} field={field} value={document[field.name]} disabled={!canEdit} />)}</fieldset>
-        <fieldset className={`${styles.languageFieldset} ${styles.rtlFieldset}`}><legend><span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية <small>Right to left</small></legend>{fields.ar.map((field) => <SingletonField key={field.name} field={field} value={document[field.name]} disabled={!canEdit} />)}</fieldset>
+        <fieldset className={styles.languageFieldset}><legend><span className={styles.languageBadge}>EN</span> English <small>Left to right</small></legend>{fields.en.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</fieldset>
+        <fieldset className={`${styles.languageFieldset} ${styles.rtlFieldset}`}><legend><span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية <small>Right to left</small></legend>{fields.ar.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</fieldset>
       </div>
-      <div className={styles.mediaFields}>{fields.extra.map((field) => <SingletonField key={field.name} field={field} value={document[field.name]} disabled={!canEdit} />)}</div>
+      <div className={styles.mediaFields}>{fields.extra.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
       <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save &amp; Publish</button></div>
-    </form>}
+    </form>
   </>
 }
 
@@ -151,16 +151,55 @@ const settingsTabs = [{id: 'clinic', label: 'Clinic Info'}, {id: 'content', labe
 const settingsFields: Record<string, FieldSpec[]> = {
   clinic: [{name: 'phone', label: 'Clinic phone'}, {name: 'whatsapp', label: 'WhatsApp booking number'}, {name: 'email', label: 'Official inquiry email'}, {name: 'addressEn', label: 'Clinic address · English'}, {name: 'addressAr', label: 'عنوان العيادة · العربية'}, {name: 'workingHoursEn', label: 'Working hours · English'}, {name: 'workingHoursAr', label: 'ساعات العمل · العربية'}, {name: 'googleMapsUrl', label: 'Google Maps URL'}],
   content: [{name: 'clinicNameEn', label: 'Clinic name · English'}, {name: 'clinicNameAr', label: 'اسم المركز · العربية'}, {name: 'headerCtaEn', label: 'Header CTA · English'}, {name: 'headerCtaAr', label: 'زر الترويسة · العربية'}, {name: 'footerCtaEn', label: 'Footer CTA · English'}, {name: 'footerCtaAr', label: 'زر التذييل · العربية'}, {name: 'seoTitleEn', label: 'Default SEO title · English'}, {name: 'seoTitleAr', label: 'عنوان SEO · العربية'}, {name: 'seoDescriptionEn', label: 'Default SEO description · English', multiline: true}, {name: 'seoDescriptionAr', label: 'وصف SEO · العربية', multiline: true}],
-  marketing: [{name: 'gtmId', label: 'Google Tag Manager ID'}, {name: 'ga4Id', label: 'Google Analytics 4 ID'}, {name: 'googleAdsConversionId', label: 'Google Ads Conversion ID'}, {name: 'googleAdsConversionLabel', label: 'Google Ads Conversion Label'}, {name: 'metaPixelId', label: 'Meta Pixel ID'}, {name: 'email', label: 'Official clinic inquiry email'}, {name: 'whatsapp', label: 'WhatsApp booking number'}],
+}
+
+type MarketingFieldSpec = {name: string; label: string; placeholder: string; hint: string; pattern?: string; type?: string; validate: (value: string) => boolean}
+type MarketingChannelSpec = {id: string; title: string; description?: string; fields: MarketingFieldSpec[]}
+
+const marketingSpecs: MarketingChannelSpec[] = [
+  {id: 'gtm', title: 'Google Tag Manager', fields: [{name: 'gtmId', label: 'GTM Container ID', placeholder: 'GTM-XXXXXXX', hint: 'Use the container ID only. Format GTM- followed by letters and numbers.', pattern: 'GTM-[A-Z0-9]+', validate: (value: string) => /^GTM-[A-Z0-9]+$/i.test(value)}]},
+  {id: 'ga4', title: 'Google Analytics 4', fields: [{name: 'ga4Id', label: 'Measurement ID', placeholder: 'G-XXXXXXXXXX', hint: 'Use the GA4 measurement ID. Format G- followed by letters and numbers.', pattern: 'G-[A-Z0-9]+', validate: (value: string) => /^G-[A-Z0-9]+$/i.test(value)}]},
+  {id: 'ads', title: 'Google Ads', fields: [{name: 'googleAdsConversionId', label: 'Conversion ID', placeholder: 'AW-XXXXXXXXX', hint: 'Enter the AW- conversion ID for the active conversion action.', pattern: 'AW-[A-Z0-9]+', validate: (value: string) => /^AW-[A-Z0-9]+$/i.test(value)}, {name: 'googleAdsConversionLabel', label: 'Conversion Label', placeholder: 'Conversion label', hint: 'Use the label paired with this conversion ID.', pattern: '[A-Za-z0-9_-]+', validate: (value: string) => /^[A-Za-z0-9_-]+$/.test(value)}]},
+  {id: 'meta', title: 'Meta Pixel', description: 'Facebook and Instagram', fields: [{name: 'metaPixelId', label: 'Pixel ID', placeholder: 'Numeric Pixel ID', hint: 'Enter the numeric Pixel ID only. Do not paste a script.', pattern: '[0-9]{8,20}', validate: (value: string) => /^[0-9]{8,20}$/.test(value)}]},
+  {id: 'email', title: 'Official Clinic Inquiry Email', fields: [{name: 'email', label: 'Inquiry email', placeholder: 'info@smilecare.ae', hint: 'Use the inbox that should receive direct website inquiries.', type: 'email', validate: (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)}]},
+  {id: 'whatsapp', title: 'WhatsApp Booking Number', fields: [{name: 'whatsapp', label: 'WhatsApp number', placeholder: '+971 7 228 2080', hint: 'Include the country code. Use digits, spaces, parentheses, or +.', pattern: '\\+?[0-9() -]{8,20}', validate: (value: string) => /^\+?[0-9][0-9() -]{7,19}$/.test(value)}]},
+]
+
+function MarketingTrackingForm({document, canEdit, saved}: {document: Record<string, unknown>; canEdit: boolean; saved: boolean}) {
+  const readValues = () => Object.fromEntries(marketingSpecs.flatMap((spec) => spec.fields).map((field) => [field.name, String(document[field.name] || '')]))
+  const [values, setValues] = useState<Record<string, string>>(readValues)
+  useEffect(() => {setValues(readValues())}, [document])
+  const updateValue = (name: string, value: string) => setValues((current) => ({...current, [name]: value}))
+  const channelConnected = (spec: MarketingChannelSpec) => spec.fields.every((field) => Boolean(values[field.name]?.trim()) && field.validate(values[field.name].trim()))
+
+  return <form action={saveSingleton} className={styles.marketingForm}>
+    <input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value="marketing" />
+    <div className={styles.marketingIntro}><div><span className={styles.eyebrow}>MEASUREMENT &amp; INQUIRIES</span><h2>Marketing &amp; Tracking</h2><p>Update each connected channel when your campaign IDs or clinic contact destinations change.</p></div><span className={styles.privateMark}><ShieldCheck size={15} /> Server-managed</span></div>
+    {saved && <div className={styles.successNotice} role="status"><Check size={16} /> Marketing settings were saved and published.</div>}
+    <div className={styles.integrationGrid}>
+      {marketingSpecs.map((spec) => {
+        const connected = channelConnected(spec)
+        return <section key={spec.id} className={styles.integrationCard}>
+          <div className={styles.integrationHeader}><div><h3>{spec.title}</h3>{spec.description && <span>{spec.description}</span>}</div><span className={`${styles.statusBadge} ${connected ? styles.statusConnected : styles.statusMissing}`}><span />{connected ? 'Connected' : 'Not configured'}</span></div>
+          <div className={styles.integrationFields}>{spec.fields.map((field) => {
+            const value = values[field.name] || ''
+            const valid = !value || field.validate(value.trim())
+            return <label className={styles.field} key={field.name}><span>{field.label}</span><input name={field.name} type={('type' in field && field.type) || 'text'} value={value} onChange={(event) => updateValue(field.name, event.currentTarget.value)} placeholder={field.placeholder} pattern={field.pattern} autoCapitalize="off" spellCheck={false} disabled={!canEdit} aria-invalid={!valid} />{!valid ? <small className={styles.inlineError}>Check the format for this field.</small> : <small className={styles.inlineHint}>{field.hint}</small>}</label>
+          })}</div>
+        </section>
+      })}
+    </div>
+    <div className={styles.formActions}><span>{canEdit ? 'Tracking IDs remain server-side and update when you save.' : 'Sign in with the configured access key to publish these settings.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save Marketing Settings</button></div>
+  </form>
 }
 
 export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false}: {document: Record<string, unknown> | null; canEdit: boolean; tab?: string; saved?: boolean}) {
   const selected = settingsTabs.some((item) => item.id === tab) ? tab : 'clinic'
+  const values = document || {_id: 'siteSettings', _type: 'siteSettings'}
   return <>
     <div className={styles.tabList} role="tablist" aria-label="Site settings sections">{settingsTabs.map((item) => <a role="tab" aria-selected={selected === item.id} className={`${styles.tab} ${selected === item.id ? styles.tabSelected : ''}`} key={item.id} href={`/control-room/settings?tab=${item.id}`}>{item.label}</a>)}</div>
-    {selected === 'marketing' && <div className={styles.infoNote}><ShieldCheck size={17} /><span>Update tracking IDs here when campaign platforms change. Enter IDs only, never tracking script code. Helpers in the Sanity schema include English and Arabic instructions.</span></div>}
-    {!document ? <div className={styles.emptyState}><h2>Site settings are not available</h2><p>Check Sanity dataset access and refresh this page.</p></div> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
-      <div className={styles.settingsFieldGrid}>{settingsFields[selected].map((field) => <SingletonField key={field.name} field={field} value={document[field.name]} disabled={!canEdit} />)}</div>
+    {selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
+      <div className={styles.settingsFieldGrid}>{settingsFields[selected].map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
       <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save &amp; Publish</button></div>
     </form>}
   </>
