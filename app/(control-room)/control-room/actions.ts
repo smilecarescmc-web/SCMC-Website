@@ -37,6 +37,18 @@ function safeText(value: FormDataEntryValue | null, maxLength = 10000) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : ''
 }
 
+function safeControlRoomReturnTo(value: FormDataEntryValue | null) {
+  const candidate = safeText(value, 300)
+  try {
+    const url = new URL(candidate, 'https://control-room.invalid')
+    if (url.origin !== 'https://control-room.invalid') return '/control-room'
+    if (url.pathname !== '/control-room' && !url.pathname.startsWith('/control-room/')) return '/control-room'
+    return `${url.pathname}${url.search}${url.hash}`
+  } catch {
+    return '/control-room'
+  }
+}
+
 function slugify(value: string) {
   return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || `item-${Date.now()}`
 }
@@ -50,21 +62,21 @@ async function uploadImage(formData: FormData, field: string) {
   return {_type: 'image' as const, asset: {_type: 'reference' as const, _ref: asset._id}}
 }
 
-export async function signInToControlRoom(formData: FormData) {
-  if (!WRITE_TOKEN || !ACCESS_KEY) redirect('/control-room?access=unavailable')
+export async function signInToControlRoom(_previousState: {error: string}, formData: FormData): Promise<{error: string}> {
+  const returnTo = safeControlRoomReturnTo(formData.get('returnTo'))
+  if (!WRITE_TOKEN || !ACCESS_KEY) return {error: 'Control Room access is not configured on this server yet.'}
   const submitted = safeText(formData.get('accessKey'), 512)
   const submittedBuffer = Buffer.from(submitted)
   const expectedBuffer = Buffer.from(ACCESS_KEY)
   const valid = submittedBuffer.length === expectedBuffer.length && timingSafeEqual(submittedBuffer, expectedBuffer)
-  if (!valid) redirect('/control-room?access=invalid')
+  if (!valid) return {error: 'That access key was not accepted. Check it and try again.'}
   const cookieStore = await cookies()
   cookieStore.set(CONTROL_ROOM_SESSION_COOKIE, sessionDigest(), {
     httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict',
     path: '/control-room', maxAge: 60 * 60 * 8,
   })
   revalidatePath('/control-room', 'layout')
-  const returnTo = safeText(formData.get('returnTo'), 300)
-  redirect(returnTo.startsWith('/control-room') && !returnTo.startsWith('//') ? returnTo : '/control-room')
+  redirect(returnTo)
 }
 
 export async function signOutOfControlRoom() {

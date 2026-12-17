@@ -4,10 +4,10 @@ import {getControlRoomOverview} from '@/sanity/lib/control-room'
 
 export const metadata: Metadata = {title: 'Overview'}
 
-export default async function ControlRoomOverviewPage({searchParams}: {searchParams: Promise<{access?: string}>}) {
-  const [{access}, data] = await Promise.all([searchParams, getControlRoomOverview()])
+export default async function ControlRoomOverviewPage() {
+  const data = await getControlRoomOverview()
   return <>
     <PageHeading eyebrow="CONTROL ROOM" title="Overview" description="A live operational snapshot of your clinic content and patient pipeline." />
-    <OverviewDashboard data={data} access={access} />
+    <OverviewDashboard data={data} />
   </>
 }

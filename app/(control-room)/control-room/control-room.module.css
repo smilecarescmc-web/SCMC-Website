@@ -96,13 +96,20 @@
 .readonlyBanner div { display: flex; flex-direction: column; gap: 3px; }
 .readonlyBanner strong { color: var(--cr-text); font-size: 12px; }
 .readonlyBanner span { color: var(--cr-muted); font-size: 12px; line-height: 1.5; }
-.accessPanel { align-items: flex-start; justify-content: space-between; gap: 28px; }
+.accessPanel { width: min(100%, 640px); box-sizing: border-box; flex-direction: column; align-items: stretch; gap: 17px; margin: 4px auto 28px; padding: 23px 25px; border-radius: 20px; box-shadow: var(--cr-shadow); }
+.accessPanel > div { text-align: center; }
 .accessPanel h2 { margin: 7px 0 4px; color: var(--cr-text); font-size: 18px; }
 .accessPanel p { margin: 0; color: var(--cr-muted); font-size: 13px; }
-.accessForm { display: grid; min-width: 270px; grid-template-columns: 1fr auto; gap: 8px; }
-.accessForm label { grid-column: 1 / -1; color: var(--cr-muted); font-size: 11px; }
-.accessForm input { min-height: 42px; min-width: 0; padding: 0 12px; border: 1px solid var(--cr-line); border-radius: 10px; color: var(--cr-text); background: var(--cr-panel-solid); }
-.accessForm button { padding: 0 14px; border: 0; border-radius: 10px; color: #062019; background: #34d399; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.accessForm { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
+.accessForm label { grid-column: 1 / -1; color: var(--cr-muted); font-size: 11px; text-align: left; }
+.accessKeyControl { position: relative; grid-column: 1 / -1; min-width: 0; }
+.accessKeyControl input { padding-right: 94px !important; }
+.passwordToggle { position: absolute; top: 50%; right: 8px; display: inline-flex; min-height: 34px; align-items: center; gap: 6px; padding: 0 9px; transform: translateY(-50%); border: 1px solid var(--cr-line); border-radius: 9px; color: var(--cr-muted); background: var(--cr-panel); font: inherit; font-size: 10px; cursor: pointer; }
+.passwordToggle svg { color: var(--cr-accent); }
+.accessSubmit { grid-column: 1 / -1; min-height: 44px; padding: 0 15px; border: 0; border-radius: 12px; color: #062019; background: #34d399; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: filter .18s ease, transform .18s ease; }
+.accessSubmit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.accessFeedback { grid-column: 1 / -1; padding: 10px 12px; border: 1px solid rgba(248,113,113,.32); border-radius: 10px; color: #fca5a5; background: rgba(127,29,29,.13); font-size: 12px; line-height: 1.5; }
+.shell[data-theme="light"] .accessFeedback { border-color: #fecaca; color: #991b1b; background: #fef2f2; }
 .scrim { position: fixed; z-index: 29; inset: 0; border: 0; background: rgba(2, 9, 7, .56); }
 .mobileSidebar { position: fixed; z-index: 30; inset: 12px auto 12px 12px; display: flex; width: min(300px, calc(100vw - 24px)); flex-direction: column; padding: 20px 14px 16px; border: 1px solid var(--cr-line); border-radius: 22px; background: var(--cr-panel-solid); box-shadow: var(--cr-shadow); }
 
@@ -154,7 +161,7 @@
 .secondaryButton { border-color: var(--cr-line); color: var(--cr-text); background: transparent; }
 .catalogToolbar { display: flex; justify-content: space-between; gap: 12px; margin: 0 4px 19px; }
 .catalogToolbar form { margin: 0; }
-.searchBox { display: flex; min-height: 43px; width: min(420px, 100%); align-items: center; gap: 9px; padding: 0 13px; border: 1px solid var(--cr-line); border-radius: 12px; color: var(--cr-faint); background: var(--cr-panel); }
+.searchBox { display: flex; min-height: 48px; width: min(420px, 100%); align-items: center; gap: 9px; padding: 0; border: 0; border-radius: 12px; color: var(--cr-faint); background: transparent; }
 .searchBox input { width: 100%; border: 0; outline: 0; color: var(--cr-text); background: transparent; font: inherit; font-size: 12px; }
 .searchBox input::placeholder { color: var(--cr-faint); }
 .catalogGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -178,7 +185,7 @@
 .drawerHeader { display: flex; justify-content: space-between; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--cr-line); }
 .drawerHeader h2 { margin: 7px 0 0; font-size: 22px; letter-spacing: -.03em; }
 .iconButton { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border: 1px solid var(--cr-line); border-radius: 12px; color: var(--cr-text); background: transparent; cursor: pointer; }
-.drawerForm { display: flex; flex-direction: column; gap: 15px; padding: 22px 0; }
+.drawerForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 16px; padding: 22px 0; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 7px; color: var(--cr-muted); font-size: 11px; }
 .field input, .field textarea, .field select, .bookingUpdate select { width: 100%; min-height: 43px; padding: 10px 12px; border: 1px solid var(--cr-line); border-radius: 10px; outline-color: var(--cr-accent); color: var(--cr-text); background: var(--cr-panel-solid); font: inherit; font-size: 13px; }
 .field textarea { resize: vertical; line-height: 1.6; }
@@ -204,8 +211,8 @@
 .bookingUpdate button { display: inline-flex; min-height: 35px; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--cr-line); border-radius: 9px; color: var(--cr-accent); background: transparent; font: inherit; font-size: 10px; cursor: pointer; }
 .bookingUpdate button:disabled { cursor: not-allowed; opacity: .45; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
-.languageColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.languageFieldset { display: flex; min-width: 0; flex-direction: column; gap: 13px; margin: 0; padding: 17px; border: 1px solid var(--cr-line); border-radius: 17px; }
+.languageColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.languageFieldset { display: flex; min-width: 0; flex-direction: column; gap: 16px; margin: 0; padding: 17px; border: 1px solid var(--cr-line); border-radius: 17px; }
 .languageFieldset legend { display: flex; align-items: center; gap: 8px; padding: 0 5px; color: var(--cr-text); font-size: 13px; font-weight: 620; }
 .languageFieldset legend small { margin-left: 2px; color: var(--cr-faint); font-size: 9px; font-weight: 400; }
 .languageBadge { display: grid; min-width: 29px; height: 23px; place-items: center; border-radius: 7px; color: #062019; background: #34d399; font-size: 9px; font-weight: 800; }
@@ -241,7 +248,7 @@
 .statusConnected > span { background: #34d399; box-shadow: 0 0 9px rgba(52,211,153,.5); }
 .statusMissing { color: var(--cr-faint); background: rgba(128,148,138,.05); }
 .statusMissing > span { background: #87978f; }
-.integrationFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.integrationFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .integrationFields .field:only-child { grid-column: 1 / -1; }
 .integrationFields .field input { min-width: 0; }
 .inlineHint, .inlineError { min-height: 29px; }
@@ -249,6 +256,39 @@
 .shell[data-theme="light"] .inlineError { color: #b42318 !important; }
 .shell[data-theme="light"] .statusConnected { color: #0c5d49; }
 .shell[data-theme="light"] .statusMissing { color: #63766d; }
+
+.editorForm { padding: 18px; border: 1px solid var(--cr-line); border-radius: 18px; background: var(--cr-panel); }
+.drawerForm > .helpText, .drawerForm > .drawerFooter { grid-column: 1 / -1; }
+.shell input:not([type="hidden"]), .shell textarea, .shell select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--cr-line-strong);
+  border-radius: 12px;
+  outline: 0;
+  color: var(--cr-text);
+  background: var(--cr-panel-solid);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.shell input::placeholder, .shell textarea::placeholder { color: var(--cr-faint); opacity: .85; }
+.shell input:focus-visible, .shell textarea:focus-visible, .shell select:focus-visible {
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52,211,153,.18);
+}
+.shell[data-theme="light"] input:focus-visible, .shell[data-theme="light"] textarea:focus-visible, .shell[data-theme="light"] select:focus-visible {
+  border-color: #0c5d49;
+  box-shadow: 0 0 0 3px rgba(12,93,73,.16);
+}
+.shell input[dir="rtl"], .shell textarea[dir="rtl"] { text-align: right; }
+.shell input:disabled, .shell textarea:disabled, .shell select:disabled { cursor: not-allowed; opacity: .6; }
+.shell input[type="file"] { padding: 7px 10px; }
+.shell input[type="file"]::file-selector-button { min-height: 28px; margin-right: 9px; padding: 4px 10px; border: 1px solid var(--cr-line); border-radius: 8px; color: var(--cr-text); background: var(--cr-panel); }
+.shell input[type="hidden"] { display: none; }
+.accessKeyControl input { padding-right: 100px !important; }
 
 @media (max-width: 1100px) {
   .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -274,6 +314,8 @@
   .bookingUpdate select { flex: 1; }
   .bookingUpdate button { padding: 0 10px; }
   .languageColumns, .settingsFieldGrid { grid-template-columns: 1fr; }
+  .drawerForm { grid-template-columns: minmax(0, 1fr); }
+  .accessPanel { padding: 20px 16px; }
   .integrationGrid { grid-template-columns: 1fr; }
   .marketingIntro { align-items: flex-start; flex-direction: column; }
   .integrationFields { grid-template-columns: 1fr; }

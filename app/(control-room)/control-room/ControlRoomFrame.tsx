@@ -1,10 +1,10 @@
 'use client'
 
-import {useEffect, useState, type ReactNode} from 'react'
+import {useActionState, useEffect, useState, type ReactNode} from 'react'
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import {AnimatePresence, motion} from 'framer-motion'
-import {Activity, BookOpenText, CalendarCheck2, ChevronLeft, Command, FileText, Home, LayoutDashboard, Menu, Moon, Settings2, ShieldCheck, Sun, Stethoscope, X} from 'lucide-react'
+import {Activity, BookOpenText, CalendarCheck2, ChevronLeft, Command, Eye, EyeOff, FileText, Home, LayoutDashboard, Menu, Moon, Settings2, ShieldCheck, Sun, Stethoscope, X} from 'lucide-react'
 import {signInToControlRoom, signOutOfControlRoom} from './actions'
 import styles from './control-room.module.css'
 
@@ -22,6 +22,8 @@ export function ControlRoomFrame({children, writeReady, authenticated}: {childre
   const pathname = usePathname()
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [accessVisible, setAccessVisible] = useState(false)
+  const [signInState, signInAction, signingIn] = useActionState(signInToControlRoom, {error: ''})
 
   useEffect(() => {
     const saved = localStorage.getItem('scmc-control-room-theme')
@@ -85,7 +87,12 @@ export function ControlRoomFrame({children, writeReady, authenticated}: {childre
         {!writeReady && <div className={styles.readonlyBanner} role="status"><ShieldCheck size={18} /><div><strong>Read-only preview</strong><span>Connect a Sanity write token and Control Room access key to enable publishing actions.</span></div></div>}
         {writeReady && !authenticated && <section className={styles.accessPanel}>
           <div><span className={styles.eyebrow}>SECURE EDITING</span><h2>Sign in to manage clinic content</h2><p>Enter the Control Room access key to enable publishing actions for this session.</p></div>
-          <form action={signInToControlRoom} className={styles.accessForm} onSubmit={(event) => {const returnTo = event.currentTarget.elements.namedItem('returnTo'); if (returnTo instanceof HTMLInputElement) returnTo.value = window.location.pathname + window.location.search}}><input type="hidden" name="returnTo" value="/control-room" /><label htmlFor="control-room-access-key">Access key</label><input id="control-room-access-key" name="accessKey" type="password" autoComplete="current-password" required /><button type="submit">Unlock editing</button></form>
+          <form action={signInAction} className={styles.accessForm} onSubmit={(event) => {const returnTo = event.currentTarget.elements.namedItem('returnTo'); if (returnTo instanceof HTMLInputElement) returnTo.value = window.location.pathname + window.location.search}}>
+            <input type="hidden" name="returnTo" value="/control-room" /><label htmlFor="control-room-access-key">Access key</label>
+            <div className={styles.accessKeyControl}><input id="control-room-access-key" name="accessKey" type={accessVisible ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter Control Room access key..." required /><button type="button" className={styles.passwordToggle} onClick={() => setAccessVisible((visible) => !visible)} aria-label={accessVisible ? 'Hide access key' : 'Show access key'} aria-pressed={accessVisible}>{accessVisible ? <EyeOff size={17} /> : <Eye size={17} />}<span>{accessVisible ? 'Hide' : 'Show'}</span></button></div>
+            <button className={styles.accessSubmit} type="submit" disabled={signingIn}>{signingIn ? 'Unlocking…' : 'Unlock editing'}</button>
+            {signInState.error && <div className={styles.accessFeedback} role="alert">{signInState.error}</div>}
+          </form>
         </section>}
         {children}
       </main>
