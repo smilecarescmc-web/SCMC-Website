@@ -1,7 +1,7 @@
 import type {Metadata} from 'next'
 import {PageHeading, SingletonEditor} from '../ControlRoomModules'
 import {getControlRoomSingleton} from '@/sanity/lib/control-room'
-import {isControlRoomAuthenticated} from '@/sanity/lib/control-room-auth'
+import {hasControlRoomWriteAccess} from '@/sanity/lib/control-room-auth'
 import styles from '../control-room.module.css'
 
 export const metadata: Metadata = {title: 'Pages Manager'}
@@ -15,7 +15,7 @@ const pages = [
 export default async function PagesManager({searchParams}: {searchParams: Promise<{page?: string; saved?: string}>}) {
   const params = await searchParams
   const id = pages.some((page) => page.id === params.page) ? params.page as typeof pages[number]['id'] : 'homePage'
-  const [document, canEdit] = await Promise.all([getControlRoomSingleton(id), isControlRoomAuthenticated()])
+  const [document, canEdit] = await Promise.all([getControlRoomSingleton(id), hasControlRoomWriteAccess()])
   return <>
     <PageHeading eyebrow="PUBLIC WEBSITE CONTENT" title="Pages Manager" description="Keep each page’s English and Arabic content clear, balanced, and ready to publish." />
     <div className={styles.tabList} role="tablist" aria-label="Page to manage">{pages.map((page) => <a key={page.id} role="tab" aria-selected={page.id === id} className={`${styles.tab} ${page.id === id ? styles.tabSelected : ''}`} href={`/control-room/pages?page=${page.id}`}>{page.label}</a>)}</div>

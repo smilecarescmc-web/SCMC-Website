@@ -1,31 +1,17 @@
 'use server'
 
-import {createHmac, timingSafeEqual} from 'node:crypto'
+import {timingSafeEqual} from 'node:crypto'
 import {cookies} from 'next/headers'
 import {revalidatePath} from 'next/cache'
 import {redirect} from 'next/navigation'
-import {client} from '@/sanity/lib/client'
-import {CONTROL_ROOM_SESSION_COOKIE} from '@/sanity/lib/control-room-auth'
-
-const WRITE_TOKEN = process.env.SANITY_API_WRITE_TOKEN || process.env.SANITY_API_TOKEN
-const ACCESS_KEY = process.env.CONTROL_ROOM_ACCESS_KEY
-
-function sessionDigest() {
-  if (!ACCESS_KEY) return ''
-  return createHmac('sha256', ACCESS_KEY).update('smile-care-control-room').digest('hex')
-}
+import {CONTROL_ROOM_SESSION_COOKIE, createControlRoomSession, getControlRoomReadClient, getControlRoomWriteClient, getCurrentControlRoomUser, hashPassword, verifyPassword, type ControlRoomRole} from '@/sanity/lib/control-room-auth'
 
 async function canWrite() {
-  if (!WRITE_TOKEN || !ACCESS_KEY) return false
-  const value = (await cookies()).get(CONTROL_ROOM_SESSION_COOKIE)?.value || ''
-  const expected = sessionDigest()
-  if (!value || !expected || value.length !== expected.length) return false
-  return timingSafeEqual(Buffer.from(value), Buffer.from(expected))
+  return Boolean((process.env.SANITY_API_WRITE_TOKEN || process.env.SANITY_API_TOKEN) && await getCurrentControlRoomUser())
 }
 
 function writeClient() {
-  if (!WRITE_TOKEN) throw new Error('Sanity write token is not configured.')
-  return client.withConfig({useCdn: false, token: WRITE_TOKEN})
+  return getControlRoomWriteClient()
 }
 
 async function requireWriteAccess() {
@@ -35,18 +21,6 @@ async function requireWriteAccess() {
 
 function safeText(value: FormDataEntryValue | null, maxLength = 10000) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : ''
-}
-
-function safeControlRoomReturnTo(value: FormDataEntryValue | null) {
-  const candidate = safeText(value, 300)
-  try {
-    const url = new URL(candidate, 'https://control-room.invalid')
-    if (url.origin !== 'https://control-room.invalid') return '/control-room'
-    if (url.pathname !== '/control-room' && !url.pathname.startsWith('/control-room/')) return '/control-room'
-    return `${url.pathname}${url.search}${url.hash}`
-  } catch {
-    return '/control-room'
-  }
 }
 
 function slugify(value: string) {
@@ -62,27 +36,102 @@ async function uploadImage(formData: FormData, field: string) {
   return {_type: 'image' as const, asset: {_type: 'reference' as const, _ref: asset._id}}
 }
 
-export async function signInToControlRoom(_previousState: {error: string}, formData: FormData): Promise<{error: string}> {
-  const returnTo = safeControlRoomReturnTo(formData.get('returnTo'))
-  if (!WRITE_TOKEN || !ACCESS_KEY) return {error: 'Control Room access is not configured on this server yet.'}
-  const submitted = safeText(formData.get('accessKey'), 512)
-  const submittedBuffer = Buffer.from(submitted)
-  const expectedBuffer = Buffer.from(ACCESS_KEY)
-  const valid = submittedBuffer.length === expectedBuffer.length && timingSafeEqual(submittedBuffer, expectedBuffer)
-  if (!valid) return {error: 'That access key was not accepted. Check it and try again.'}
-  const cookieStore = await cookies()
-  cookieStore.set(CONTROL_ROOM_SESSION_COOKIE, sessionDigest(), {
-    httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict',
-    path: '/control-room', maxAge: 60 * 60 * 8,
-  })
-  revalidatePath('/control-room', 'layout')
-  redirect(returnTo)
+type FormState = {error: string; success?: boolean}
+
+export async function loginControlRoom(_state: FormState, formData: FormData): Promise<FormState> {
+  const username = safeText(formData.get('username'), 32).toLowerCase()
+  const password = typeof formData.get('password') === 'string' ? String(formData.get('password')) : ''
+  const bootstrapKey = process.env.CONTROL_ROOM_ACCESS_KEY || ''
+  if (!bootstrapKey) return {error: 'Control Room authentication is not configured on this server.'}
+  if (!process.env.SANITY_API_READ_TOKEN && !process.env.SANITY_API_WRITE_TOKEN && !process.env.SANITY_API_TOKEN) return {error: 'Sanity access is not configured on this server.'}
+  try {
+    const sanity = getControlRoomReadClient()
+    let user = await sanity.fetch<any>('*[_type == "controlRoomUser" && username == $username && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash}', {username}, {cache: 'no-store'})
+    const totalUsers = await sanity.fetch<number>('count(*[_type == "controlRoomUser"])', {}, {cache: 'no-store'})
+    if (totalUsers === 0 && username === 'admin') {
+      const submitted = Buffer.from(password)
+      const expected = Buffer.from(bootstrapKey)
+      if (submitted.length !== expected.length || !timingSafeEqual(submitted, expected)) return {error: 'Invalid username or password.'}
+      let writer
+      try { writer = getControlRoomWriteClient() } catch { return {error: 'The first owner sign-in needs a Sanity write token so the bootstrap account can be created.'} }
+      const id = 'controlRoomUser-admin'
+      await writer.createIfNotExists({_id: id, _type: 'controlRoomUser', username: 'admin', displayName: 'Clinic Owner', role: 'owner', isActive: true, mustChangePassword: true, passwordHash: await hashPassword(bootstrapKey)})
+      user = await writer.fetch<any>('*[_type == "controlRoomUser" && username == "admin" && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash}', {}, {cache: 'no-store'})
+    }
+    if (!user) return {error: 'Invalid username or password.'}
+    if (user.isActive === false) return {error: 'This account is inactive. Ask an owner to reactivate it.'}
+    if (!(await verifyPassword(password, user.passwordHash || ''))) return {error: 'Invalid username or password.'}
+    await createControlRoomSession({_id: user._id, username: user.username, displayName: user.displayName, role: user.role, isActive: true, mustChangePassword: Boolean(user.mustChangePassword)})
+    revalidatePath('/control-room', 'layout')
+    redirect('/control-room')
+  } catch (error) {
+    if (error && typeof error === 'object' && 'digest' in error) throw error
+    return {error: 'Sign in could not be completed. Check the Sanity connection and try again.'}
+  }
 }
 
-export async function signOutOfControlRoom() {
+export async function logoutAction() {
   (await cookies()).delete(CONTROL_ROOM_SESSION_COOKIE)
   revalidatePath('/control-room', 'layout')
-  redirect('/control-room')
+  redirect('/control-room/login')
+}
+
+export async function changeControlRoomPassword(_state: FormState, formData: FormData): Promise<FormState> {
+  const user = await getCurrentControlRoomUser()
+  if (!user) return {error: 'Your session has expired. Sign in again.'}
+  const current = typeof formData.get('currentPassword') === 'string' ? String(formData.get('currentPassword')) : ''
+  const next = typeof formData.get('newPassword') === 'string' ? String(formData.get('newPassword')) : ''
+  const confirm = typeof formData.get('confirmPassword') === 'string' ? String(formData.get('confirmPassword')) : ''
+  if (next.length < 8) return {error: 'Use at least 8 characters for the new password.'}
+  if (next !== confirm) return {error: 'The new password and confirmation do not match.'}
+  try {
+    const sanity = getControlRoomWriteClient()
+    const record = await sanity.fetch<any>('*[_type == "controlRoomUser" && _id == $id][0]{passwordHash}', {id: user._id}, {cache: 'no-store'})
+    if (!record || !(await verifyPassword(current, record.passwordHash || ''))) return {error: 'Current password is incorrect.'}
+    await sanity.patch(user._id).set({passwordHash: await hashPassword(next), mustChangePassword: false}).commit()
+    revalidatePath('/control-room', 'layout')
+    return {error: '', success: true}
+  } catch { return {error: 'Password update failed. Confirm Sanity write access and try again.'} }
+}
+
+export async function createControlRoomUser(_state: FormState, formData: FormData): Promise<FormState> {
+  const actor = await getCurrentControlRoomUser()
+  if (!actor || actor.role !== 'owner') return {error: 'Only an owner can manage team accounts.'}
+  const username = safeText(formData.get('username'), 32).toLowerCase()
+  const displayName = safeText(formData.get('displayName'), 80)
+  const role = safeText(formData.get('role'), 16) as ControlRoomRole
+  const password = typeof formData.get('password') === 'string' ? String(formData.get('password')) : ''
+  if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return {error: 'Username must be 3–32 lowercase letters, numbers, dots, underscores, or hyphens.'}
+  if (!displayName || displayName.length < 2) return {error: 'Enter a display name.'}
+  if (!['owner', 'editor', 'marketing'].includes(role)) return {error: 'Choose a valid role.'}
+  if (password.length < 8) return {error: 'Use a password with at least 8 characters.'}
+  try {
+    const sanity = getControlRoomWriteClient()
+    const duplicate = await sanity.fetch<number>('count(*[_type == "controlRoomUser" && username == $username])', {username}, {cache: 'no-store'})
+    if (duplicate) return {error: 'That username is already in use.'}
+    await sanity.create({_id: `controlRoomUser-${username}`, _type: 'controlRoomUser', username, displayName, role, isActive: true, mustChangePassword: false, passwordHash: await hashPassword(password)})
+    revalidatePath('/control-room/settings')
+    return {error: '', success: true}
+  } catch { return {error: 'Could not create the account. Check the username and Sanity write access.'} }
+}
+
+export async function toggleControlRoomUser(formData: FormData) {
+  const actor = await getCurrentControlRoomUser()
+  if (!actor || actor.role !== 'owner') throw new Error('Only an owner can manage team accounts.')
+  const id = safeText(formData.get('userId'), 128)
+  const active = formData.get('isActive') === 'true'
+  if (!id || id === actor._id && !active) throw new Error('You cannot deactivate your own account.')
+  const sanity = getControlRoomWriteClient()
+  if (!active) {
+    const target = await sanity.fetch<any>('*[_type == "controlRoomUser" && _id == $id][0]{role,isActive}', {id}, {cache: 'no-store'})
+    if (target?.role === 'owner' && target.isActive) {
+      const owners = await sanity.fetch<number>('count(*[_type == "controlRoomUser" && role == "owner" && isActive == true])', {}, {cache: 'no-store'})
+      if (owners <= 1) throw new Error('At least one active owner account must remain.')
+    }
+  }
+  await sanity.patch(id).set({isActive: active}).commit()
+  revalidatePath('/control-room', 'layout')
+  redirect('/control-room/settings?tab=users')
 }
 
 const singletonFields: Record<string, string[]> = {

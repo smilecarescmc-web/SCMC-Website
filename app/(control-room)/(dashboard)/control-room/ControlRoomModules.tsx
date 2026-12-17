@@ -1,11 +1,12 @@
 'use client'
 
-import {useEffect, useMemo, useState, type ReactNode} from 'react'
+import {useActionState, useEffect, useMemo, useState, type ReactNode} from 'react'
 import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, ArrowRight, BadgeCheck, CalendarCheck2, Check, FileText, ImagePlus, Search, ShieldCheck, Stethoscope, X} from 'lucide-react'
-import {createCatalogItem, saveCatalogItem, saveSingleton, updateBooking} from './actions'
+import {createCatalogItem, createControlRoomUser, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking} from './actions'
 import type {ControlRoomArticle, ControlRoomBooking, ControlRoomDoctor, ControlRoomService} from '@/sanity/lib/control-room'
 import styles from './control-room.module.css'
+import type {ControlRoomRole} from '@/sanity/lib/control-room-auth'
 
 const formatCount = (value: number) => new Intl.NumberFormat('en').format(value)
 
@@ -198,12 +199,25 @@ function MarketingTrackingForm({document, canEdit, saved}: {document: Record<str
   </form>
 }
 
-export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false}: {document: Record<string, unknown> | null; canEdit: boolean; tab?: string; saved?: boolean}) {
-  const selected = settingsTabs.some((item) => item.id === tab) ? tab : 'clinic'
+type ManagedUser = {_id: string; username: string; displayName: string; role: ControlRoomRole; isActive: boolean}
+
+function TeamUsersPanel({users, currentUserId, canEdit}: {users: ManagedUser[]; currentUserId: string; canEdit: boolean}) {
+  const [state, action, pending] = useActionState(createControlRoomUser, {error: ''})
+  return <div className={styles.teamPanel}>
+    <section className={styles.userCreateCard}><div><span className={styles.eyebrow}>TEAM ACCESS</span><h2>Create an account</h2><p>Passwords are protected with scrypt before they are stored.</p></div>
+      <form action={action} className={styles.userCreateForm}><label className={styles.field}><span>Username</span><input name="username" placeholder="Enter username..." autoCapitalize="none" minLength={3} maxLength={32} required disabled={!canEdit} /></label><label className={styles.field}><span>Display name</span><input name="displayName" placeholder="Team member name" maxLength={80} required disabled={!canEdit} /></label><label className={styles.field}><span>Role</span><select name="role" defaultValue="editor" disabled={!canEdit}><option value="owner">Owner</option><option value="editor">Editor</option><option value="marketing">Marketing</option></select></label><label className={styles.field}><span>Temporary password</span><input name="password" type="password" placeholder="At least 8 characters..." minLength={8} autoComplete="new-password" required disabled={!canEdit} /></label>{!canEdit && <p className={styles.inlineHint}>Connect a Sanity write token to manage accounts.</p>}<button className={styles.primaryButton} type="submit" disabled={!canEdit || pending}>{pending ? 'Creating…' : 'Create user'}</button>{state.error && <p className={state.success ? styles.userSuccess : styles.inlineError} role={state.success ? 'status' : 'alert'}>{state.success ? 'Account created.' : state.error}</p>}</form>
+    </section>
+    <section className={styles.userList}><h2>Team accounts <span>{users.length}</span></h2>{users.map((user) => <article className={styles.userRow} key={user._id}><div><strong>{user.displayName}</strong><span>@{user.username} · {user.role}</span></div><span className={`${styles.statusBadge} ${user.isActive ? styles.statusConnected : styles.statusMissing}`}><span />{user.isActive ? 'Active' : 'Inactive'}</span><form action={toggleControlRoomUser}><input type="hidden" name="userId" value={user._id}/><input type="hidden" name="isActive" value={String(!user.isActive)}/><button className={styles.secondaryButton} type="submit" disabled={!canEdit || user._id === currentUserId}>{user.isActive ? 'Deactivate' : 'Activate'}</button></form></article>)}</section>
+  </div>
+}
+
+export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false, isOwner = false, users = [], currentUserId = ''}: {document: Record<string, unknown> | null; canEdit: boolean; tab?: string; saved?: boolean; isOwner?: boolean; users?: ManagedUser[]; currentUserId?: string}) {
+  const tabs = isOwner ? [...settingsTabs, {id: 'users', label: 'Users'}] : settingsTabs
+  const selected = tabs.some((item) => item.id === tab) ? tab : 'clinic'
   const values = document || {_id: 'siteSettings', _type: 'siteSettings'}
   return <>
-    <div className={styles.tabList} role="tablist" aria-label="Site settings sections">{settingsTabs.map((item) => <a role="tab" aria-selected={selected === item.id} className={`${styles.tab} ${selected === item.id ? styles.tabSelected : ''}`} key={item.id} href={`/control-room/settings?tab=${item.id}`}>{item.label}</a>)}</div>
-    {selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
+    <div className={styles.tabList} role="tablist" aria-label="Site settings sections">{tabs.map((item) => <a role="tab" aria-selected={selected === item.id} className={`${styles.tab} ${selected === item.id ? styles.tabSelected : ''}`} key={item.id} href={`/control-room/settings?tab=${item.id}`}>{item.label}</a>)}</div>
+    {selected === 'users' && isOwner ? <TeamUsersPanel users={users} currentUserId={currentUserId} canEdit={canEdit} /> : selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
       <div className={styles.settingsFieldGrid}>{settingsFields[selected].map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
       <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save &amp; Publish</button></div>
     </form>}

@@ -5,7 +5,8 @@ import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, BookOpenText, CalendarCheck2, ChevronLeft, Command, Eye, EyeOff, FileText, Home, LayoutDashboard, Menu, Moon, Settings2, ShieldCheck, Sun, Stethoscope, X} from 'lucide-react'
-import {signInToControlRoom, signOutOfControlRoom} from './actions'
+import {changeControlRoomPassword, logoutAction} from './actions'
+import type {ControlRoomUser} from '@/sanity/lib/control-room-auth'
 import styles from './control-room.module.css'
 
 const navigation = [
@@ -18,12 +19,14 @@ const navigation = [
   {label: 'Site Settings', href: '/control-room/settings', icon: Settings2},
 ]
 
-export function ControlRoomFrame({children, writeReady, authenticated}: {children: ReactNode; writeReady: boolean; authenticated: boolean}) {
+export function ControlRoomFrame({children, writeReady, user}: {children: ReactNode; writeReady: boolean; user: ControlRoomUser}) {
   const pathname = usePathname()
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [accessVisible, setAccessVisible] = useState(false)
-  const [signInState, signInAction, signingIn] = useActionState(signInToControlRoom, {error: ''})
+  const [passwordOpen, setPasswordOpen] = useState(user.mustChangePassword)
+  const [mustChangePassword, setMustChangePassword] = useState(user.mustChangePassword)
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  const [passwordState, passwordAction, changingPassword] = useActionState(changeControlRoomPassword, {error: ''})
 
   useEffect(() => {
     const saved = localStorage.getItem('scmc-control-room-theme')
@@ -31,6 +34,13 @@ export function ControlRoomFrame({children, writeReady, authenticated}: {childre
     setTheme(next)
     document.documentElement.dataset.crTheme = next
   }, [])
+
+  useEffect(() => {
+    if (passwordState.success) {
+      setMustChangePassword(false)
+      setPasswordOpen(false)
+    }
+  }, [passwordState.success])
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -57,6 +67,9 @@ export function ControlRoomFrame({children, writeReady, authenticated}: {childre
     </nav>
     <div className={styles.sidebarBottom}>
       <div className={styles.protectedNote}><ShieldCheck size={17} /><span>Private clinic workspace</span></div>
+      <div className={styles.userBadge}><span className={styles.userAvatar}>{user.displayName.slice(0, 1).toUpperCase()}</span><span><strong>{user.displayName}</strong><small>{user.role}</small></span></div>
+      <button className={styles.changePasswordButton} type="button" onClick={() => setPasswordOpen(true)}>Change password</button>
+      <form action={logoutAction}><button className={styles.signOut} type="submit">Sign out</button></form>
       <span className={styles.sidebarCredit}>Engineered by 7Z Magic</span>
     </div>
   </>
@@ -80,23 +93,21 @@ export function ControlRoomFrame({children, writeReady, authenticated}: {childre
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}<span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
           <a className={styles.liveLink} href="https://smilecare.ae" target="_blank" rel="noreferrer">View Live Site <span aria-hidden="true">↗</span></a>
-          {authenticated && <form action={signOutOfControlRoom}><button className={styles.signOut} type="submit">Sign out</button></form>}
         </div>
       </header>
       <main className={styles.content}>
-        {!writeReady && <div className={styles.readonlyBanner} role="status"><ShieldCheck size={18} /><div><strong>Read-only preview</strong><span>Connect a Sanity write token and Control Room access key to enable publishing actions.</span></div></div>}
-        {writeReady && !authenticated && <section className={styles.accessPanel}>
-          <div><span className={styles.eyebrow}>SECURE EDITING</span><h2>Sign in to manage clinic content</h2><p>Enter the Control Room access key to enable publishing actions for this session.</p></div>
-          <form action={signInAction} className={styles.accessForm} onSubmit={(event) => {const returnTo = event.currentTarget.elements.namedItem('returnTo'); if (returnTo instanceof HTMLInputElement) returnTo.value = window.location.pathname + window.location.search}}>
-            <input type="hidden" name="returnTo" value="/control-room" /><label htmlFor="control-room-access-key">Access key</label>
-            <div className={styles.accessKeyControl}><input id="control-room-access-key" name="accessKey" type={accessVisible ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter Control Room access key..." required /><button type="button" className={styles.passwordToggle} onClick={() => setAccessVisible((visible) => !visible)} aria-label={accessVisible ? 'Hide access key' : 'Show access key'} aria-pressed={accessVisible}>{accessVisible ? <EyeOff size={17} /> : <Eye size={17} />}<span>{accessVisible ? 'Hide' : 'Show'}</span></button></div>
-            <button className={styles.accessSubmit} type="submit" disabled={signingIn}>{signingIn ? 'Unlocking…' : 'Unlock editing'}</button>
-            {signInState.error && <div className={styles.accessFeedback} role="alert">{signInState.error}</div>}
-          </form>
-        </section>}
+        {!writeReady && <div className={styles.readonlyBanner} role="status"><ShieldCheck size={18} /><div><strong>Read-only preview</strong><span>Your account is signed in, but Sanity write access is not configured on this server.</span></div></div>}
         {children}
       </main>
       <footer className={styles.pageFooter}><span><BookOpenText size={14} /> Smile Care Medical Center</span><span>Engineered by 7Z Magic</span></footer>
     </div>
+    {passwordOpen && <div className={styles.passwordBackdrop} role="presentation"><section className={styles.passwordDialog} role="dialog" aria-modal="true" aria-labelledby="change-password-title"><div className={styles.passwordDialogHeader}><div><span className={styles.eyebrow}>ACCOUNT SECURITY</span><h2 id="change-password-title">{mustChangePassword ? 'Set a new password' : 'Change password'}</h2><p>{mustChangePassword ? 'Change the bootstrap password before continuing.' : 'Choose a private password for your account.'}</p></div>{!mustChangePassword && <button className={styles.iconButton} type="button" aria-label="Close password dialog" onClick={() => setPasswordOpen(false)}><X size={18}/></button>}</div><form action={passwordAction} className={styles.passwordForm}>
+      <label>Current password<input name="currentPassword" type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter current password..." required/></label>
+      <label>New password<input name="newPassword" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters..." minLength={8} required/></label>
+      <label>Confirm new password<input name="confirmPassword" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter new password..." minLength={8} required/></label>
+      <button type="button" className={styles.passwordVisibility} onClick={() => setPasswordVisible((value) => !value)}>{passwordVisible ? <EyeOff size={16}/> : <Eye size={16}/>} {passwordVisible ? 'Hide passwords' : 'Show passwords'}</button>
+      {passwordState.error && <p className={styles.passwordFeedback} role={passwordState.success ? 'status' : 'alert'}>{passwordState.success ? 'Password updated.' : passwordState.error}</p>}
+      <div className={styles.passwordDialogActions}>{!mustChangePassword && <button type="button" className={styles.secondaryButton} onClick={() => setPasswordOpen(false)}>Cancel</button>}<button className={styles.primaryButton} type="submit" disabled={changingPassword}>{changingPassword ? 'Updating…' : 'Update password'}</button></div>
+    </form></section></div>}
   </div>
 }
