@@ -196,7 +196,8 @@ export const postType = defineType({
     },
     prepare({ title, titleAr, date, media, categories }) {
       const formattedDate = date ? new Date(date).toLocaleDateString('en-GB') : ''
-      const categoryTag = Array.isArray(categories) && categories.length > 0 ? categories[0] : 'Blog'
+      const categoryTag = (Array.isArray(categories) && categories.length > 0 ? categories[0] : 'Blog')
+        .replace(/&amp;/g, '&')
       return {
         title: title || titleAr || 'Untitled Post',
         subtitle: `${categoryTag} · ${formattedDate} ${titleAr ? `(${titleAr})` : ''}`,

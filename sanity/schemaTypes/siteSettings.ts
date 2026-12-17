@@ -114,4 +114,5 @@ export const siteSettings = defineType({
       image(`ogImage${locale}`, `Default OG image (${locale.toUpperCase()})`),
     ]),
   ],
+  preview: {prepare() { return {title: 'Site Settings'} }},
 })

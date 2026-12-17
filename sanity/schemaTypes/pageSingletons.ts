@@ -81,6 +81,7 @@ const groups = [
 
 export const homePage = defineType({
   name: 'homePage', title: 'Home Page', type: 'document', groups,
+  preview: {prepare() { return {title: 'Home Page'} }},
   fields: [
     ...common,
     t('primaryCtaEn', 'Primary CTA (EN)', 'string'), t('secondaryCtaEn', 'Secondary CTA (EN)', 'string'),
@@ -96,6 +97,7 @@ export const homePage = defineType({
 
 export const aboutPage = defineType({
   name: 'aboutPage', title: 'About Page', type: 'document', groups,
+  preview: {prepare() { return {title: 'About Page'} }},
   fields: [
     ...common,
     t('storyEn', 'Clinic Story (EN)'), t('storyAr', 'Clinic Story (AR)'),
@@ -109,6 +111,7 @@ export const aboutPage = defineType({
 
 export const contactPage = defineType({
   name: 'contactPage', title: 'Contact Page', type: 'document', groups,
+  preview: {prepare() { return {title: 'Contact Page'} }},
   fields: [
     ...common,
     t('formHeadingEn', 'Form Heading (EN)', 'string'), t('formHeadingAr', 'Form Heading (AR)'),

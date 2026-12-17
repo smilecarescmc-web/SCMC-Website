@@ -2,6 +2,7 @@
 
 import {useState, type ComponentType} from 'react'
 import {useCurrentUser, type NavbarProps} from 'sanity'
+import {Moon, Sun} from 'lucide-react'
 import {useStudioPreferences} from './StudioPreferences'
 
 export const StudioNavbar: ComponentType<NavbarProps> = () => {
@@ -17,7 +18,8 @@ export const StudioNavbar: ComponentType<NavbarProps> = () => {
       <a className="scmc-studio-navbar__live" href="https://smilecare.ae" target="_blank" rel="noreferrer">View Live Site ↗</a>
       <div className="scmc-studio-navbar__pills" aria-label="Control Room theme">
         <button type="button" className="scmc-studio-navbar__pill" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
-          {theme === 'dark' ? 'Dark' : 'Light'}
+          {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          <span>{theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}</span>
         </button>
       </div>
       <span className="scmc-studio-navbar__signature">Engineered by 7Z Magic</span>
