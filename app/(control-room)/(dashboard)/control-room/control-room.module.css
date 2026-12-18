@@ -48,8 +48,12 @@
   flex-direction: column;
   width: 260px;
   height: calc(100dvh - 36px);
+  min-height: 0;
   box-sizing: border-box;
-  padding: 24px 16px 17px;
+  padding: 20px 16px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cr-line-strong) transparent;
   border: 1px solid var(--cr-line);
   border-radius: 24px;
   background: var(--cr-panel);
@@ -70,7 +74,10 @@
 .shell[data-theme="light"] .navActive { background: rgba(12, 93, 73, .08); }
 .navActive > svg:first-child { color: var(--cr-accent); }
 .activeArrow { margin-left: auto; color: var(--cr-accent); }
-.sidebarBottom { display: flex; flex-direction: column; gap: 18px; margin-top: auto; padding: 14px 9px 0; border-top: 1px solid var(--cr-line); }
+.sidebarBottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 10px; margin-top: auto; padding: 12px 7px 0; border-top: 1px solid var(--cr-line); }
+.sidebarBottom > .protectedNote, .sidebarBottom > .userBadge, .sidebarBottom > .sidebarCredit { grid-column: 1 / -1; }
+.sidebarBottom > form { min-width: 0; }
+.sidebarBottom > form .signOut { width: 100%; }
 .protectedNote { display: flex; align-items: center; gap: 9px; color: var(--cr-muted); font-size: 11px; }
 .protectedNote svg { color: var(--cr-accent); }
 .sidebarCredit { color: var(--cr-faint); font-size: 10px; letter-spacing: .04em; }
@@ -110,7 +117,7 @@
 .userSuccess { color: var(--cr-accent) !important; font-size: 12px; }
 
 .mainColumn { min-width: 0; min-height: calc(100dvh - 36px); margin-left: 0; }
-.topbar { position: sticky; z-index: 10; top: 18px; display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border: 1px solid var(--cr-line); border-radius: 19px; background: var(--cr-panel); box-shadow: 0 12px 34px rgba(0,0,0,.08); backdrop-filter: blur(16px); }
+.topbar { position: relative; z-index: 1; top: auto; display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border: 1px solid var(--cr-line); border-radius: 19px; background: var(--cr-panel-solid); box-shadow: 0 12px 34px rgba(0,0,0,.08); }
 .topbarTitle { display: flex; align-items: center; gap: 11px; color: var(--cr-text); font-size: 14px; letter-spacing: -.02em; }
 .topbarTitle b { font-weight: 700; }
 .topbarMark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--cr-line); border-radius: 11px; color: var(--cr-accent); background: rgba(52, 211, 153, .09); }
