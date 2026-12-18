@@ -5,6 +5,7 @@ import {cookies} from 'next/headers'
 import {revalidatePath} from 'next/cache'
 import {redirect} from 'next/navigation'
 import {CONTROL_ROOM_SESSION_COOKIE, createControlRoomSession, getControlRoomReadClient, getControlRoomWriteClient, getCurrentControlRoomUser, hashPassword, verifyPassword, type ControlRoomRole} from '@/sanity/lib/control-room-auth'
+import {recordAuditEvent} from '@/sanity/lib/audit-log'
 
 async function canWrite() {
   return Boolean((process.env.SANITY_API_WRITE_TOKEN || process.env.SANITY_API_TOKEN) && await getCurrentControlRoomUser())
@@ -46,6 +47,7 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
   if (!process.env.SANITY_API_READ_TOKEN && !process.env.SANITY_API_WRITE_TOKEN && !process.env.SANITY_API_TOKEN) return {error: 'Sanity access is not configured on this server.'}
   try {
     const sanity = getControlRoomReadClient()
+    let bootstrapped = false
     let user = await sanity.fetch<any>('*[_type == "controlRoomUser" && username == $username && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash}', {username}, {cache: 'no-store'})
     const totalUsers = await sanity.fetch<number>('count(*[_type == "controlRoomUser"])', {}, {cache: 'no-store'})
     if (totalUsers === 0 && username === 'admin') {
@@ -57,11 +59,14 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
       const id = 'controlRoomUser-admin'
       await writer.createIfNotExists({_id: id, _type: 'controlRoomUser', username: 'admin', displayName: 'Clinic Owner', role: 'owner', isActive: true, mustChangePassword: true, passwordHash: await hashPassword(bootstrapKey)})
       user = await writer.fetch<any>('*[_type == "controlRoomUser" && username == "admin" && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash}', {}, {cache: 'no-store'})
+      bootstrapped = true
     }
     if (!user) return {error: 'Invalid username or password.'}
     if (user.isActive === false) return {error: 'This account is inactive. Ask an owner to reactivate it.'}
     if (!(await verifyPassword(password, user.passwordHash || ''))) return {error: 'Invalid username or password.'}
     await createControlRoomSession({_id: user._id, username: user.username, displayName: user.displayName, role: user.role, isActive: true, mustChangePassword: Boolean(user.mustChangePassword)})
+    if (bootstrapped) await recordAuditEvent({actorUsername: user.username, actorDisplayName: user.displayName, actorRole: user.role, action: 'user_create', entityType: 'user', entityId: user._id, entityLabel: user.username, summary: 'Created the initial owner account through secure bootstrap sign-in.'})
+    await recordAuditEvent({actorUsername: user.username, actorDisplayName: user.displayName, actorRole: user.role, action: 'login', entityType: 'auth', summary: 'Signed in to the Control Room.'})
     revalidatePath('/control-room', 'layout')
     redirect('/control-room')
   } catch (error) {
@@ -71,7 +76,9 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
 }
 
 export async function logoutAction() {
-  (await cookies()).delete(CONTROL_ROOM_SESSION_COOKIE)
+  const actor = await getCurrentControlRoomUser()
+  if (actor) await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'logout', entityType: 'auth', summary: 'Signed out of the Control Room.'})
+  ;(await cookies()).delete(CONTROL_ROOM_SESSION_COOKIE)
   revalidatePath('/control-room', 'layout')
   redirect('/control-room/login')
 }
@@ -89,6 +96,7 @@ export async function changeControlRoomPassword(_state: FormState, formData: For
     const record = await sanity.fetch<any>('*[_type == "controlRoomUser" && _id == $id][0]{passwordHash}', {id: user._id}, {cache: 'no-store'})
     if (!record || !(await verifyPassword(current, record.passwordHash || ''))) return {error: 'Current password is incorrect.'}
     await sanity.patch(user._id).set({passwordHash: await hashPassword(next), mustChangePassword: false}).commit()
+    await recordAuditEvent({actorUsername: user.username, actorDisplayName: user.displayName, actorRole: user.role, action: 'password_change', entityType: 'auth', entityId: user._id, summary: 'Changed their account password.'})
     revalidatePath('/control-room', 'layout')
     return {error: '', success: true}
   } catch { return {error: 'Password update failed. Confirm Sanity write access and try again.'} }
@@ -110,6 +118,7 @@ export async function createControlRoomUser(_state: FormState, formData: FormDat
     const duplicate = await sanity.fetch<number>('count(*[_type == "controlRoomUser" && username == $username])', {username}, {cache: 'no-store'})
     if (duplicate) return {error: 'That username is already in use.'}
     await sanity.create({_id: `controlRoomUser-${username}`, _type: 'controlRoomUser', username, displayName, role, isActive: true, mustChangePassword: false, passwordHash: await hashPassword(password)})
+    await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'user_create', entityType: 'user', entityId: `controlRoomUser-${username}`, entityLabel: username, summary: `Created the ${role} account “${username}”.`})
     revalidatePath('/control-room/settings')
     return {error: '', success: true}
   } catch { return {error: 'Could not create the account. Check the username and Sanity write access.'} }
@@ -122,14 +131,16 @@ export async function toggleControlRoomUser(formData: FormData) {
   const active = formData.get('isActive') === 'true'
   if (!id || id === actor._id && !active) throw new Error('You cannot deactivate your own account.')
   const sanity = getControlRoomWriteClient()
+  const target = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == "controlRoomUser"][0]{_id,username,displayName,role,isActive}', {id}, {cache: 'no-store'})
+  if (!target) throw new Error('Control Room user not found.')
   if (!active) {
-    const target = await sanity.fetch<any>('*[_type == "controlRoomUser" && _id == $id][0]{role,isActive}', {id}, {cache: 'no-store'})
     if (target?.role === 'owner' && target.isActive) {
       const owners = await sanity.fetch<number>('count(*[_type == "controlRoomUser" && role == "owner" && isActive == true])', {}, {cache: 'no-store'})
       if (owners <= 1) throw new Error('At least one active owner account must remain.')
     }
   }
   await sanity.patch(id).set({isActive: active}).commit()
+  await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'user_toggle', entityType: 'user', entityId: id, entityLabel: target.username, summary: `${active ? 'Activated' : 'Deactivated'} the “${target.username}” account.`})
   revalidatePath('/control-room', 'layout')
   redirect('/control-room/settings?tab=users')
 }
@@ -143,6 +154,8 @@ const singletonFields: Record<string, string[]> = {
 
 export async function saveSingleton(formData: FormData) {
   const sanity = await requireWriteAccess()
+  const actor = await getCurrentControlRoomUser()
+  if (!actor) throw new Error('Control Room session expired.')
   const id = safeText(formData.get('documentId'), 32)
   const allowed = singletonFields[id]
   if (!allowed) throw new Error('Unknown singleton document.')
@@ -171,10 +184,12 @@ export async function saveSingleton(formData: FormData) {
       .patch(id, (document) => document.set(patch))
       .commit()
   }
+  const settingsTab = safeText(formData.get('settingsTab'), 24)
+  const label = ({siteSettings: 'Site Settings', homePage: 'Home Page', aboutPage: 'About Page', contactPage: 'Contact Page'} as Record<string, string>)[id]
+  await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'publish', entityType: id === 'siteSettings' ? settingsTab === 'marketing' ? 'marketing' : 'settings' : 'page', entityId: id, entityLabel: label, summary: `Published changes to ${settingsTab === 'marketing' ? 'Marketing & Tracking settings' : label}.`})
   revalidatePath('/control-room', 'layout')
   if (id === 'siteSettings') {
-    const requestedTab = safeText(formData.get('settingsTab'), 24)
-    const tab = ['clinic', 'content', 'marketing'].includes(requestedTab) ? requestedTab : 'clinic'
+    const tab = ['clinic', 'content', 'marketing'].includes(settingsTab) ? settingsTab : 'clinic'
     redirect(`/control-room/settings?tab=${tab}&saved=1`)
   }
   redirect(`/control-room/pages?page=${id}&saved=1`)
@@ -188,10 +203,15 @@ const catalogFields: Record<string, string[]> = {
 
 export async function saveCatalogItem(formData: FormData) {
   const sanity = await requireWriteAccess()
+  const actor = await getCurrentControlRoomUser()
+  if (!actor) throw new Error('Control Room session expired.')
   const kind = safeText(formData.get('kind'), 24)
   const id = safeText(formData.get('documentId'), 128)
   const allowed = catalogFields[kind]
   if (!allowed || !id || id.length > 128) throw new Error('Invalid content item.')
+  const expectedType = kind === 'post' ? 'post' : kind
+  const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn}', {id, type: expectedType}, {cache: 'no-store'})
+  if (!existing) throw new Error('Content item not found.')
   const patch: Record<string, unknown> = {}
   for (const field of allowed) {
     if (!formData.has(field)) continue
@@ -208,13 +228,33 @@ export async function saveCatalogItem(formData: FormData) {
     if (image) patch[fileField] = image
   }
   await sanity.patch(id).set(patch).commit()
+  const entityType = kind === 'post' ? 'article' : kind as 'doctor' | 'service'
+  const entityLabel = existing.nameEn || existing.titleEn || kind
+  await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'publish', entityType, entityId: id.replace(/^drafts\./, ''), entityLabel, summary: `Saved and published ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
   revalidatePath('/control-room', 'layout')
   const path = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : 'articles'
   redirect(`/control-room/${path}?saved=1`)
 }
 
+export async function deleteCatalogItem(formData: FormData) {
+  const sanity = await requireWriteAccess()
+  const actor = await getCurrentControlRoomUser()
+  const kind = safeText(formData.get('kind'), 24)
+  const id = safeText(formData.get('documentId'), 128)
+  if (!['doctor', 'service', 'post'].includes(kind) || !id || id.length > 128) throw new Error('Invalid content item.')
+  const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn}', {id, type: kind}, {cache: 'no-store'})
+  if (!existing) throw new Error('Content item not found.')
+  const entityLabel = existing.nameEn || existing.titleEn || kind
+  await sanity.delete(id)
+  if (actor) await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'delete', entityType: kind === 'post' ? 'article' : kind as 'doctor' | 'service', entityId: id.replace(/^drafts\./, ''), entityLabel, summary: `Deleted ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
+  revalidatePath('/control-room', 'layout')
+  redirect(`/control-room/${kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : 'articles'}?deleted=1`)
+}
+
 export async function createCatalogItem(formData: FormData) {
   const sanity = await requireWriteAccess()
+  const actor = await getCurrentControlRoomUser()
+  if (!actor) throw new Error('Control Room session expired.')
   const kind = safeText(formData.get('kind'), 24)
   const page = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : kind === 'post' ? 'articles' : ''
   if (!page) throw new Error('Unknown content type.')
@@ -226,18 +266,24 @@ export async function createCatalogItem(formData: FormData) {
     Object.assign(doc, {key, titleEn: title, titleAr: '', descriptionEn: '', descriptionAr: '', route: `/services/${key}`, slug: {_type: 'slug', current: key}})
   }
   if (kind === 'post') Object.assign(doc, {titleEn: title, titleAr: '', categories: [], categoriesAr: [], date: new Date().toISOString(), slug: {_type: 'slug', current: slugify(`new-article-${Date.now()}`)}})
-  await sanity.create(doc)
+  const created = await sanity.create(doc)
+  await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'create', entityType: kind === 'post' ? 'article' : kind as 'doctor' | 'service', entityId: created._id, entityLabel: title, summary: `Created a ${kind === 'post' ? 'new article or offer' : `new ${kind}`} draft.`})
   revalidatePath('/control-room', 'layout')
   redirect(`/control-room/${page}?created=1`)
 }
 
 export async function updateBooking(formData: FormData) {
   const sanity = await requireWriteAccess()
+  const actor = await getCurrentControlRoomUser()
+  if (!actor) throw new Error('Control Room session expired.')
   const id = safeText(formData.get('documentId'), 128)
   const status = safeText(formData.get('status'), 24)
   const notes = safeText(formData.get('staffNotes'), 4000)
   if (!id || !['New','Contacted','Confirmed','Completed','Cancelled'].includes(status)) throw new Error('Invalid booking update.')
+  const booking = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == "bookingLead"][0]{_id,referenceId}', {id}, {cache: 'no-store'})
+  if (!booking) throw new Error('Patient booking not found.')
   await sanity.patch(id).set({status, staffNotes: notes}).commit()
+  await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'booking_status', entityType: 'booking', entityId: id, entityLabel: booking.referenceId || 'Patient booking', summary: `Changed booking status to ${status}.`})
   revalidatePath('/control-room', 'layout')
   redirect('/control-room/bookings?saved=1')
 }

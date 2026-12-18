@@ -4,7 +4,7 @@ import {useActionState, useEffect, useState, type ReactNode} from 'react'
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import {AnimatePresence, motion} from 'framer-motion'
-import {Activity, BookOpenText, CalendarCheck2, ChevronLeft, Command, Eye, EyeOff, FileText, Home, LayoutDashboard, Menu, Moon, Settings2, ShieldCheck, Sun, Stethoscope, X} from 'lucide-react'
+import {Activity, BookOpenText, CalendarCheck2, ChevronLeft, ClipboardList, Command, Eye, EyeOff, FileText, Home, LayoutDashboard, Menu, Moon, Settings2, ShieldCheck, Sun, Stethoscope, X} from 'lucide-react'
 import {changeControlRoomPassword, logoutAction} from './actions'
 import type {ControlRoomUser} from '@/sanity/lib/control-room-auth'
 import styles from './control-room.module.css'
@@ -17,6 +17,7 @@ const navigation = [
   {label: 'Articles & Offers', href: '/control-room/articles', icon: FileText},
   {label: 'Pages Manager', href: '/control-room/pages', icon: Home},
   {label: 'Site Settings', href: '/control-room/settings', icon: Settings2},
+  {label: 'Activity Log', href: '/control-room/audit-log', icon: ClipboardList, ownerOnly: true},
 ]
 
 export function ControlRoomFrame({children, writeReady, user}: {children: ReactNode; writeReady: boolean; user: ControlRoomUser}) {
@@ -58,7 +59,7 @@ export function ControlRoomFrame({children, writeReady, user}: {children: ReactN
     </div>
     <nav className={styles.navigation} aria-label="Control Room navigation">
       <span className={styles.navLabel}>WORKSPACE</span>
-      {navigation.map(({label, href, icon: Icon}) => {
+      {navigation.filter((item) => !item.ownerOnly || user.role === 'owner').map(({label, href, icon: Icon}) => {
         const active = href === '/control-room' ? pathname === href : pathname.startsWith(href)
         return <Link key={href} href={href} onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} className={`${styles.navLink} ${active ? styles.navActive : ''}`}>
           <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{active && <ChevronLeft className={styles.activeArrow} size={15} />}

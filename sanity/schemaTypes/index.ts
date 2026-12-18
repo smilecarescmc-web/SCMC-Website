@@ -7,6 +7,7 @@ import { bookingLead } from './bookingLead'
 import { siteSettings } from './siteSettings'
 import { homePage, aboutPage, contactPage } from './pageSingletons'
 import { controlRoomUser } from './controlRoomUser'
+import { auditLog } from './auditLog'
 
 export const schema: { types: SchemaTypeDefinition[] } = {
   types: [
@@ -20,5 +21,6 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     aboutPage,
     contactPage,
     controlRoomUser,
+    auditLog,
   ],
 }

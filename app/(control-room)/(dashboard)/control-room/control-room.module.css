@@ -115,6 +115,27 @@
 .userRow strong { overflow: hidden; color: var(--cr-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .userRow > div span { color: var(--cr-muted); font-size: 10px; text-transform: capitalize; }
 .userSuccess { color: var(--cr-accent) !important; font-size: 12px; }
+.drawerActions { display: flex; align-items: center; gap: 9px; }
+.deleteButton { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; padding: 0 13px; border: 1px solid rgba(248,113,113,.36); border-radius: 11px; color: #fca5a5; background: rgba(248,113,113,.08); font: inherit; font-size: 12px; cursor: pointer; }
+.shell[data-theme="light"] .deleteButton { color: #b42318; background: rgba(220,38,38,.05); }
+.deleteButton:hover { border-color: rgba(248,113,113,.7); background: rgba(248,113,113,.14); }
+.auditFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 230px) auto; gap: 10px; margin: 22px 0 16px; }
+.auditSearchLabel, .auditEntityLabel { min-width: 0; }
+.auditFilters input, .auditFilters select { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 13px; border: 1px solid var(--cr-line); border-radius: 12px; color: var(--cr-text); background: var(--cr-panel-solid); font: inherit; font-size: 12px; }
+.auditPanel { min-width: 0; overflow: hidden; border: 1px solid var(--cr-line); border-radius: 18px; background: var(--cr-panel); box-shadow: var(--cr-shadow); }
+.auditTableWrap { overflow-x: auto; }
+.auditTable { width: 100%; min-width: 900px; border-collapse: collapse; text-align: left; }
+.auditTable th { padding: 13px 15px; border-bottom: 1px solid var(--cr-line); color: var(--cr-faint); font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
+.auditTable td { max-width: 310px; padding: 14px 15px; border-bottom: 1px solid var(--cr-line); color: var(--cr-muted); font-size: 12px; line-height: 1.5; vertical-align: top; }
+.auditTable tbody tr:last-child td { border-bottom: 0; }
+.auditTable time { display: inline-block; min-width: 140px; color: var(--cr-text); }
+.auditActor, .auditActorMeta { display: block; }
+.auditActor { color: var(--cr-text); font-weight: 650; }
+.auditActorMeta { margin-top: 3px; color: var(--cr-faint); font-size: 10px; }
+.auditAction { display: inline-block; padding: 4px 8px; border: 1px solid var(--cr-line); border-radius: 999px; color: var(--cr-accent); background: rgba(52,211,153,.08); font-size: 10px; font-weight: 650; white-space: nowrap; }
+.auditEntity { color: var(--cr-text); font-weight: 600; }
+.auditSummary { color: var(--cr-muted); }
+.auditFootnote { margin: 12px 2px 0; color: var(--cr-faint); font-size: 11px; }
 
 .mainColumn { min-width: 0; min-height: calc(100dvh - 36px); margin-left: 0; }
 .topbar { position: relative; z-index: 1; top: auto; display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border: 1px solid var(--cr-line); border-radius: 19px; background: var(--cr-panel-solid); box-shadow: 0 12px 34px rgba(0,0,0,.08); }
@@ -405,6 +426,10 @@
   .teamPanel { grid-template-columns: minmax(0, 1fr); }
   .userRow { grid-template-columns: minmax(0, 1fr) auto; }
   .userRow form { grid-column: 1 / -1; }
+  .auditFilters { grid-template-columns: minmax(0, 1fr); }
+  .auditFilters .primaryButton { width: 100%; }
+  .drawerFooter { align-items: flex-start; flex-wrap: wrap; }
+  .drawerActions { width: 100%; justify-content: flex-end; }
 }
 
 @media (prefers-reduced-motion: reduce) {

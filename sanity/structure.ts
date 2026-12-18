@@ -11,6 +11,7 @@ const customDocumentTypes = [
   'doctor',
   'service',
   'post',
+  'auditLog',
 ] as const
 
 export const structure: StructureResolver = (S) =>

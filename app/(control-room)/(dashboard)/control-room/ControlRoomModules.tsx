@@ -3,7 +3,7 @@
 import {useActionState, useEffect, useMemo, useState, type ReactNode} from 'react'
 import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, ArrowRight, BadgeCheck, CalendarCheck2, Check, FileText, ImagePlus, Search, ShieldCheck, Stethoscope, X} from 'lucide-react'
-import {createCatalogItem, createControlRoomUser, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking} from './actions'
+import {createCatalogItem, createControlRoomUser, deleteCatalogItem, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking} from './actions'
 import type {ControlRoomArticle, ControlRoomBooking, ControlRoomDoctor, ControlRoomService} from '@/sanity/lib/control-room'
 import styles from './control-room.module.css'
 import type {ControlRoomRole} from '@/sanity/lib/control-room-auth'
@@ -101,7 +101,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
             {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={4} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
             <label className={styles.field}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
             <p className={styles.helpText}>Images are uploaded securely to Sanity. Existing images remain unchanged when no replacement is selected.</p>
-            <div className={styles.drawerFooter}><button type="button" className={styles.secondaryButton} onClick={() => setActive(null)}>Close</button><button className={styles.primaryButton} type="submit" disabled={!canEdit}>Save changes</button></div>
+            <div className={styles.drawerFooter}><button type="button" className={styles.secondaryButton} onClick={() => setActive(null)}>Close</button><div className={styles.drawerActions}>{canEdit && <button className={styles.deleteButton} type="submit" formAction={deleteCatalogItem} formNoValidate onClick={(event) => {if (!window.confirm(`Delete this ${kind === 'post' ? 'article or offer' : kind}? This cannot be undone.`)) event.preventDefault()}}>Delete</button>}<button className={styles.primaryButton} type="submit" disabled={!canEdit}>Save changes</button></div></div>
           </form>
         </motion.aside>
       </motion.div>}
