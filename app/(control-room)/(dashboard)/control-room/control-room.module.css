@@ -50,7 +50,7 @@
   height: calc(100dvh - 36px);
   min-height: 0;
   box-sizing: border-box;
-  padding: 20px 16px 14px;
+  padding: 18px 16px 12px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--cr-line-strong) transparent;
@@ -61,20 +61,20 @@
   backdrop-filter: blur(16px);
 }
 
-.brand { display: flex; flex-direction: column; gap: 12px; padding: 0 10px 24px; border-bottom: 1px solid var(--cr-line); }
+.brand { display: flex; flex-direction: column; gap: 12px; padding: 0 10px 20px; border-bottom: 1px solid var(--cr-line); }
 .logoLink { display: flex; width: fit-content; min-height: 46px; align-items: center; }
 .logoLink img { display: block; width: 168px; height: 46px; object-fit: contain; object-position: left center; transition: filter .2s ease; }
 .shell[data-theme="dark"] .logoLink img { filter: brightness(0) invert(1); }
 .brandCaption, .navLabel, .eyebrow { color: var(--cr-faint); font-size: 10px; font-weight: 700; letter-spacing: .14em; }
-.navigation { display: flex; flex-direction: column; gap: 5px; padding: 23px 0; }
+.navigation { display: flex; flex-direction: column; gap: 4px; padding: 17px 0; }
 .navLabel { margin: 0 11px 8px; }
-.navLink { display: flex; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; color: var(--cr-muted); font-size: 13px; font-weight: 550; text-decoration: none; transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+.navLink { display: flex; min-height: 42px; align-items: center; gap: 12px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; color: var(--cr-muted); font-size: 13px; font-weight: 550; text-decoration: none; transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
 .navLink:hover { transform: translateX(2px); border-color: var(--cr-line); color: var(--cr-text); }
 .navActive { border-color: var(--cr-line); background: rgba(52, 211, 153, .1); color: var(--cr-text); }
 .shell[data-theme="light"] .navActive { background: rgba(12, 93, 73, .08); }
 .navActive > svg:first-child { color: var(--cr-accent); }
 .activeArrow { margin-left: auto; color: var(--cr-accent); }
-.sidebarBottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 10px; margin-top: auto; padding: 12px 7px 0; border-top: 1px solid var(--cr-line); }
+.sidebarBottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 8px; margin-top: auto; padding: 10px 7px 0; border-top: 1px solid var(--cr-line); }
 .sidebarBottom > .protectedNote, .sidebarBottom > .userBadge, .sidebarBottom > .sidebarCredit { grid-column: 1 / -1; }
 .sidebarBottom > form { min-width: 0; }
 .sidebarBottom > form .signOut { width: 100%; }
@@ -110,12 +110,21 @@
 .userCreateForm .field { display: grid; gap: 7px; color: var(--cr-text); font-size: 12px; }
 .userCreateForm input, .userCreateForm select { width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--cr-line); border-radius: 11px; color: var(--cr-text); background: var(--cr-bg); font: inherit; }
 .userList h2 span { margin-left: 6px; color: var(--cr-faint); font-size: 12px; }
-.userRow { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--cr-line); }
-.userRow > div { display: grid; gap: 4px; min-width: 0; }
+.userRow { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--cr-line); }
+.userRowTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.userIdentity { display: grid; gap: 4px; min-width: 0; }
 .userRow strong { overflow: hidden; color: var(--cr-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.userRow > div span { color: var(--cr-muted); font-size: 10px; text-transform: capitalize; }
+.userIdentity span { color: var(--cr-muted); font-size: 10px; text-transform: capitalize; }
 .userSuccess { color: var(--cr-accent) !important; font-size: 12px; }
-.userRowActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.userRowActions { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+.userRowActions form { display: flex; }
+.userAction { min-height: 35px; padding-inline: 11px; white-space: nowrap; }
+.userRowActions > button { color: var(--cr-accent); background: rgba(52, 211, 153, .045); }
+.shell[data-theme="light"] .userRowActions > button { background: rgba(12, 93, 73, .035); }
+.userRowActions .dangerAction { border-color: rgba(251, 113, 133, .2); color: #fda4af; background: rgba(244, 63, 94, .055); }
+.shell[data-theme="light"] .userRowActions .dangerAction { color: #be123c; background: rgba(244, 63, 94, .045); }
+.userRowActions .dangerAction:hover:not(:disabled) { border-color: rgba(251, 113, 133, .42); background: rgba(244, 63, 94, .11); }
+.userAction:disabled { opacity: .55; }
 .permissionPicker { display: grid; gap: 11px; padding: 14px; border: 1px solid var(--cr-line); border-radius: 13px; background: rgba(52,211,153,.035); }
 .permissionPickerHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .permissionPickerHeader > strong { color: var(--cr-text); font-size: 12px; }
@@ -441,9 +450,9 @@
   .accessForm { width: 100%; min-width: 0; }
   .mobileSidebar .closeNav { position: absolute; top: 17px; right: 15px; display: inline-flex; width: 38px; min-height: 38px; padding: 0; }
   .teamPanel { grid-template-columns: minmax(0, 1fr); }
-  .userRow { grid-template-columns: minmax(0, 1fr) auto; }
-  .userRow form { grid-column: 1 / -1; }
-  .userRowActions { grid-column: 1 / -1; }
+  .userRowTop { align-items: flex-start; }
+  .userRowActions { width: 100%; }
+  .userRowActions form { max-width: 100%; }
   .permissionGrid { grid-template-columns: minmax(0,1fr); }
   .auditFilters { grid-template-columns: minmax(0, 1fr); }
   .auditFilters .primaryButton { width: 100%; }
