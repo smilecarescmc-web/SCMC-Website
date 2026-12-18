@@ -4,7 +4,8 @@ import {timingSafeEqual} from 'node:crypto'
 import {cookies} from 'next/headers'
 import {revalidatePath} from 'next/cache'
 import {redirect} from 'next/navigation'
-import {CONTROL_ROOM_SESSION_COOKIE, createControlRoomSession, getControlRoomReadClient, getControlRoomWriteClient, getCurrentControlRoomUser, hashPassword, verifyPassword, type ControlRoomRole} from '@/sanity/lib/control-room-auth'
+import {ALL_PERMISSIONS, CONTROL_ROOM_SESSION_COOKIE, createControlRoomSession, getControlRoomReadClient, getControlRoomWriteClient, getCurrentControlRoomUser, hashPassword, requireControlRoomPermission, verifyPassword, type ControlRoomRole} from '@/sanity/lib/control-room-auth'
+import {effectivePermissions, validPermissions} from '@/sanity/lib/control-room-permissions'
 import {recordAuditEvent} from '@/sanity/lib/audit-log'
 
 async function canWrite() {
@@ -48,7 +49,7 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
   try {
     const sanity = getControlRoomReadClient()
     let bootstrapped = false
-    let user = await sanity.fetch<any>('*[_type == "controlRoomUser" && username == $username && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash}', {username}, {cache: 'no-store'})
+    let user = await sanity.fetch<any>('*[_type == "controlRoomUser" && username == $username && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash,permissions,permissionsConfigured}', {username}, {cache: 'no-store'})
     const totalUsers = await sanity.fetch<number>('count(*[_type == "controlRoomUser"])', {}, {cache: 'no-store'})
     if (totalUsers === 0 && username === 'admin') {
       const submitted = Buffer.from(password)
@@ -57,14 +58,14 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
       let writer
       try { writer = getControlRoomWriteClient() } catch { return {error: 'The first owner sign-in needs a Sanity write token so the bootstrap account can be created.'} }
       const id = 'controlRoomUser-admin'
-      await writer.createIfNotExists({_id: id, _type: 'controlRoomUser', username: 'admin', displayName: 'Clinic Owner', role: 'owner', isActive: true, mustChangePassword: true, passwordHash: await hashPassword(bootstrapKey)})
-      user = await writer.fetch<any>('*[_type == "controlRoomUser" && username == "admin" && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash}', {}, {cache: 'no-store'})
+      await writer.createIfNotExists({_id: id, _type: 'controlRoomUser', username: 'admin', displayName: 'Clinic Owner', role: 'owner', isActive: true, mustChangePassword: true, permissions: ALL_PERMISSIONS.map(({key}) => key), permissionsConfigured: true, passwordHash: await hashPassword(bootstrapKey)})
+      user = await writer.fetch<any>('*[_type == "controlRoomUser" && username == "admin" && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash,permissions,permissionsConfigured}', {}, {cache: 'no-store'})
       bootstrapped = true
     }
     if (!user) return {error: 'Invalid username or password.'}
     if (user.isActive === false) return {error: 'This account is inactive. Ask an owner to reactivate it.'}
     if (!(await verifyPassword(password, user.passwordHash || ''))) return {error: 'Invalid username or password.'}
-    await createControlRoomSession({_id: user._id, username: user.username, displayName: user.displayName, role: user.role, isActive: true, mustChangePassword: Boolean(user.mustChangePassword)})
+    await createControlRoomSession({_id: user._id, username: user.username, displayName: user.displayName, role: user.role, isActive: true, mustChangePassword: Boolean(user.mustChangePassword), permissions: effectivePermissions(user.role, user.permissions, Boolean(user.permissionsConfigured))})
     if (bootstrapped) await recordAuditEvent({actorUsername: user.username, actorDisplayName: user.displayName, actorRole: user.role, action: 'user_create', entityType: 'user', entityId: user._id, entityLabel: user.username, summary: 'Created the initial owner account through secure bootstrap sign-in.'})
     await recordAuditEvent({actorUsername: user.username, actorDisplayName: user.displayName, actorRole: user.role, action: 'login', entityType: 'auth', summary: 'Signed in to the Control Room.'})
     revalidatePath('/control-room', 'layout')
@@ -108,6 +109,7 @@ export async function createControlRoomUser(_state: FormState, formData: FormDat
   const username = safeText(formData.get('username'), 32).toLowerCase()
   const displayName = safeText(formData.get('displayName'), 80)
   const role = safeText(formData.get('role'), 16) as ControlRoomRole
+  const selectedPermissions = validPermissions(formData.getAll('permissions'))
   const password = typeof formData.get('password') === 'string' ? String(formData.get('password')) : ''
   if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return {error: 'Username must be 3–32 lowercase letters, numbers, dots, underscores, or hyphens.'}
   if (!displayName || displayName.length < 2) return {error: 'Enter a display name.'}
@@ -117,7 +119,8 @@ export async function createControlRoomUser(_state: FormState, formData: FormDat
     const sanity = getControlRoomWriteClient()
     const duplicate = await sanity.fetch<number>('count(*[_type == "controlRoomUser" && username == $username])', {username}, {cache: 'no-store'})
     if (duplicate) return {error: 'That username is already in use.'}
-    await sanity.create({_id: `controlRoomUser-${username}`, _type: 'controlRoomUser', username, displayName, role, isActive: true, mustChangePassword: false, passwordHash: await hashPassword(password)})
+    const permissions = role === 'owner' ? ALL_PERMISSIONS.map(({key}) => key) : selectedPermissions
+    await sanity.create({_id: `controlRoomUser-${username}`, _type: 'controlRoomUser', username, displayName, role, isActive: true, mustChangePassword: false, permissions, permissionsConfigured: true, passwordHash: await hashPassword(password)})
     await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'user_create', entityType: 'user', entityId: `controlRoomUser-${username}`, entityLabel: username, summary: `Created the ${role} account “${username}”.`})
     revalidatePath('/control-room/settings')
     return {error: '', success: true}
@@ -145,6 +148,21 @@ export async function toggleControlRoomUser(formData: FormData) {
   redirect('/control-room/settings?tab=users')
 }
 
+export async function updateControlRoomUserPermissions(formData: FormData) {
+  const actor = await getCurrentControlRoomUser()
+  if (!actor || actor.role !== 'owner') redirect('/control-room')
+  const id = safeText(formData.get('userId'), 128)
+  const sanity = getControlRoomWriteClient()
+  const target = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == "controlRoomUser"][0]{_id,username,role}', {id}, {cache: 'no-store'})
+  if (!target || target.role === 'owner') redirect('/control-room/settings?tab=users&access=denied')
+  const permissions = validPermissions(formData.getAll('permissions'))
+  await sanity.patch(id).set({permissions, permissionsConfigured: true}).commit()
+  const keys = ALL_PERMISSIONS.filter(({key}) => permissions.includes(key)).map(({key}) => key)
+  await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'user_permissions_update', entityType: 'user', entityId: id, entityLabel: target.username, summary: `Updated permissions for “${target.username}”: ${keys.length ? keys.join(', ') : 'none'}.`})
+  revalidatePath('/control-room', 'layout')
+  redirect('/control-room/settings?tab=users&permissionsSaved=1')
+}
+
 const singletonFields: Record<string, string[]> = {
   siteSettings: ['phone','whatsapp','email','addressEn','addressAr','workingHoursEn','workingHoursAr','googleMapsUrl','gtmId','ga4Id','googleAdsConversionId','googleAdsConversionLabel','metaPixelId','clinicNameEn','clinicNameAr','licenseNumber','headerCtaEn','headerCtaAr','footerCtaEn','footerCtaAr','seoTitleEn','seoTitleAr','seoDescriptionEn','seoDescriptionAr'],
   homePage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','primaryCtaEn','secondaryCtaEn','primaryCtaAr','secondaryCtaAr'],
@@ -153,12 +171,19 @@ const singletonFields: Record<string, string[]> = {
 }
 
 export async function saveSingleton(formData: FormData) {
-  const sanity = await requireWriteAccess()
-  const actor = await getCurrentControlRoomUser()
-  if (!actor) throw new Error('Control Room session expired.')
   const id = safeText(formData.get('documentId'), 32)
-  const allowed = singletonFields[id]
-  if (!allowed) throw new Error('Unknown singleton document.')
+  const settingsTab = safeText(formData.get('settingsTab'), 24)
+  const configuredFields = singletonFields[id]
+  if (!configuredFields) throw new Error('Unknown singleton document.')
+  const marketingOnlyFields = ['gtmId', 'ga4Id', 'googleAdsConversionId', 'googleAdsConversionLabel', 'metaPixelId']
+  const allowed = id === 'siteSettings'
+    ? settingsTab === 'marketing'
+      ? configuredFields.filter((field) => marketingOnlyFields.includes(field) || field === 'email' || field === 'whatsapp')
+      : configuredFields.filter((field) => !marketingOnlyFields.includes(field))
+    : configuredFields
+  const permission = id === 'siteSettings' ? settingsTab === 'marketing' ? 'settings_marketing' : 'settings_clinic' : 'pages'
+  const actor = await requireControlRoomPermission(permission)
+  const sanity = await requireWriteAccess()
   const patch: Record<string, unknown> = {}
   for (const field of allowed) {
     if (formData.has(field)) patch[field] = safeText(formData.get(field), field.toLowerCase().includes('description') ? 4000 : 12000)
@@ -184,7 +209,6 @@ export async function saveSingleton(formData: FormData) {
       .patch(id, (document) => document.set(patch))
       .commit()
   }
-  const settingsTab = safeText(formData.get('settingsTab'), 24)
   const label = ({siteSettings: 'Site Settings', homePage: 'Home Page', aboutPage: 'About Page', contactPage: 'Contact Page'} as Record<string, string>)[id]
   await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'publish', entityType: id === 'siteSettings' ? settingsTab === 'marketing' ? 'marketing' : 'settings' : 'page', entityId: id, entityLabel: label, summary: `Published changes to ${settingsTab === 'marketing' ? 'Marketing & Tracking settings' : label}.`})
   revalidatePath('/control-room', 'layout')
@@ -202,10 +226,11 @@ const catalogFields: Record<string, string[]> = {
 }
 
 export async function saveCatalogItem(formData: FormData) {
-  const sanity = await requireWriteAccess()
-  const actor = await getCurrentControlRoomUser()
-  if (!actor) throw new Error('Control Room session expired.')
   const kind = safeText(formData.get('kind'), 24)
+  const permission = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : kind === 'post' ? 'articles' : null
+  if (!permission) throw new Error('Invalid content item.')
+  const actor = await requireControlRoomPermission(permission)
+  const sanity = await requireWriteAccess()
   const id = safeText(formData.get('documentId'), 128)
   const allowed = catalogFields[kind]
   if (!allowed || !id || id.length > 128) throw new Error('Invalid content item.')
@@ -237,9 +262,11 @@ export async function saveCatalogItem(formData: FormData) {
 }
 
 export async function deleteCatalogItem(formData: FormData) {
-  const sanity = await requireWriteAccess()
-  const actor = await getCurrentControlRoomUser()
   const kind = safeText(formData.get('kind'), 24)
+  const permission = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : kind === 'post' ? 'articles' : null
+  if (!permission) throw new Error('Invalid content item.')
+  const actor = await requireControlRoomPermission(permission)
+  const sanity = await requireWriteAccess()
   const id = safeText(formData.get('documentId'), 128)
   if (!['doctor', 'service', 'post'].includes(kind) || !id || id.length > 128) throw new Error('Invalid content item.')
   const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn}', {id, type: kind}, {cache: 'no-store'})
@@ -252,10 +279,11 @@ export async function deleteCatalogItem(formData: FormData) {
 }
 
 export async function createCatalogItem(formData: FormData) {
-  const sanity = await requireWriteAccess()
-  const actor = await getCurrentControlRoomUser()
-  if (!actor) throw new Error('Control Room session expired.')
   const kind = safeText(formData.get('kind'), 24)
+  const permission = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : kind === 'post' ? 'articles' : null
+  if (!permission) throw new Error('Unknown content type.')
+  const actor = await requireControlRoomPermission(permission)
+  const sanity = await requireWriteAccess()
   const page = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : kind === 'post' ? 'articles' : ''
   if (!page) throw new Error('Unknown content type.')
   const title = kind === 'doctor' ? 'New Doctor' : kind === 'service' ? 'New Service' : 'New Article'
@@ -273,9 +301,8 @@ export async function createCatalogItem(formData: FormData) {
 }
 
 export async function updateBooking(formData: FormData) {
+  const actor = await requireControlRoomPermission('bookings')
   const sanity = await requireWriteAccess()
-  const actor = await getCurrentControlRoomUser()
-  if (!actor) throw new Error('Control Room session expired.')
   const id = safeText(formData.get('documentId'), 128)
   const status = safeText(formData.get('status'), 24)
   const notes = safeText(formData.get('staffNotes'), 4000)

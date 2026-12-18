@@ -1,7 +1,7 @@
 import type {Metadata} from 'next'
 import {PageHeading, SingletonEditor} from '../ControlRoomModules'
 import {getControlRoomSingleton} from '@/sanity/lib/control-room'
-import {hasControlRoomWriteAccess} from '@/sanity/lib/control-room-auth'
+import {hasControlRoomWriteAccess, requireControlRoomPermission} from '@/sanity/lib/control-room-auth'
 import styles from '../control-room.module.css'
 
 export const metadata: Metadata = {title: 'Pages Manager'}
@@ -13,6 +13,7 @@ const pages = [
 ] as const
 
 export default async function PagesManager({searchParams}: {searchParams: Promise<{page?: string; saved?: string}>}) {
+  await requireControlRoomPermission('pages')
   const params = await searchParams
   const id = pages.some((page) => page.id === params.page) ? params.page as typeof pages[number]['id'] : 'homePage'
   const [document, canEdit] = await Promise.all([getControlRoomSingleton(id), hasControlRoomWriteAccess()])

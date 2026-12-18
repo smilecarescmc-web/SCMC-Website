@@ -1,12 +1,13 @@
 'use client'
 
-import {useActionState, useEffect, useMemo, useState, type ReactNode} from 'react'
+import {useActionState, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction} from 'react'
 import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, ArrowRight, BadgeCheck, CalendarCheck2, Check, FileText, ImagePlus, Search, ShieldCheck, Stethoscope, X} from 'lucide-react'
-import {createCatalogItem, createControlRoomUser, deleteCatalogItem, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking} from './actions'
+import {createCatalogItem, createControlRoomUser, deleteCatalogItem, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking, updateControlRoomUserPermissions} from './actions'
 import type {ControlRoomArticle, ControlRoomBooking, ControlRoomDoctor, ControlRoomService} from '@/sanity/lib/control-room'
 import styles from './control-room.module.css'
 import type {ControlRoomRole} from '@/sanity/lib/control-room-auth'
+import {ALL_PERMISSIONS, DEFAULT_ROLE_PERMISSIONS, type ControlRoomPermissionKey} from '@/sanity/lib/control-room-permissions'
 
 const formatCount = (value: number) => new Intl.NumberFormat('en').format(value)
 
@@ -14,13 +15,22 @@ export function PageHeading({eyebrow, title, description, action}: {eyebrow: str
   return <div className={styles.pageHeading}><div><span className={styles.eyebrow}>{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>{action}</div>
 }
 
-export function OverviewDashboard({data}: {data: {doctors: number; services: number; articles: number; bookings: number; connected: boolean}}) {
+export function OverviewDashboard({data, permissions}: {data: {doctors: number; services: number; articles: number; bookings: number; connected: boolean}; permissions: ControlRoomPermissionKey[]}) {
   const metrics = [
-    {label: 'Total Doctors', value: data.doctors, href: '/control-room/doctors', icon: Stethoscope, tone: 'mint'},
-    {label: 'Medical Services', value: data.services, href: '/control-room/services', icon: Activity, tone: 'blue'},
-    {label: 'Articles & Offers', value: data.articles, href: '/control-room/articles', icon: FileText, tone: 'gold'},
-    {label: 'Patient Bookings', value: data.bookings, href: '/control-room/bookings', icon: CalendarCheck2, tone: 'rose'},
-  ]
+    {label: 'Total Doctors', value: data.doctors, href: '/control-room/doctors', icon: Stethoscope, tone: 'mint', permission: 'doctors'},
+    {label: 'Medical Services', value: data.services, href: '/control-room/services', icon: Activity, tone: 'blue', permission: 'services'},
+    {label: 'Articles & Offers', value: data.articles, href: '/control-room/articles', icon: FileText, tone: 'gold', permission: 'articles'},
+    {label: 'Patient Bookings', value: data.bookings, href: '/control-room/bookings', icon: CalendarCheck2, tone: 'rose', permission: 'bookings'},
+  ].filter((item) => permissions.includes(item.permission as ControlRoomPermissionKey))
+  const quickActions = [
+    {href: '/control-room/doctors#new', title: 'New Doctor', description: 'Create a directory profile', permission: 'doctors'},
+    {href: '/control-room/services#new', title: 'New Service', description: 'Add a treatment or department', permission: 'services'},
+    {href: '/control-room/articles#new', title: 'New Article', description: 'Start an article or offer', permission: 'articles'},
+    {href: '/control-room/settings?tab=marketing', title: 'Marketing Settings', description: 'Tracking IDs and inquiries', permission: 'settings_marketing'},
+    {href: '/control-room/bookings', title: 'Patient Bookings', description: 'Review the appointment pipeline', permission: 'bookings'},
+    {href: '/control-room/pages', title: 'Pages Manager', description: 'Edit Home, About, and Contact pages', permission: 'pages'},
+    {href: '/control-room/settings', title: 'Site Settings', description: 'Manage clinic details', permission: 'settings_clinic'},
+  ].filter((action) => permissions.includes(action.permission as ControlRoomPermissionKey))
   return <>
     <section className={styles.welcomeHero}>
       <div><span className={styles.eyebrow}>SMILE CARE MEDICAL CENTER <span className={styles.liveDot} /></span><h1>Your clinic, at a glance.</h1><p>A considered workspace for patient bookings, clinical content, and growth settings.</p></div>
@@ -34,13 +44,7 @@ export function OverviewDashboard({data}: {data: {doctors: number; services: num
     </section>
     <section className={styles.actionsPanel}>
       <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>QUICK ACTIONS</span><h2>Move work forward</h2></div></div>
-      <div className={styles.actionGrid}>
-        <a href="/control-room/doctors#new" className={styles.quickAction}><span>+</span><div><strong>New Doctor</strong><small>Create a directory profile</small></div><ArrowRight size={16} /></a>
-        <a href="/control-room/services#new" className={styles.quickAction}><span>+</span><div><strong>New Service</strong><small>Add a treatment or department</small></div><ArrowRight size={16} /></a>
-        <a href="/control-room/articles#new" className={styles.quickAction}><span>+</span><div><strong>New Article</strong><small>Start an article or offer</small></div><ArrowRight size={16} /></a>
-        <a href="/control-room/settings?tab=marketing" className={styles.quickAction}><span className={styles.quickIcon}><BadgeCheck size={16} /></span><div><strong>Marketing Settings</strong><small>Tracking IDs and inquiries</small></div><ArrowRight size={16} /></a>
-        <a href="/control-room/bookings" className={styles.quickAction}><span className={styles.quickIcon}><CalendarCheck2 size={16} /></span><div><strong>Patient Bookings</strong><small>Review the appointment pipeline</small></div><ArrowRight size={16} /></a>
-      </div>
+      <div className={styles.actionGrid}>{quickActions.map((action) => <a key={action.permission} href={action.href} className={styles.quickAction}><span>+</span><div><strong>{action.title}</strong><small>{action.description}</small></div><ArrowRight size={16} /></a>)}</div>
     </section>
   </>
 }
@@ -199,25 +203,47 @@ function MarketingTrackingForm({document, canEdit, saved}: {document: Record<str
   </form>
 }
 
-type ManagedUser = {_id: string; username: string; displayName: string; role: ControlRoomRole; isActive: boolean}
+type ManagedUser = {_id: string; username: string; displayName: string; role: ControlRoomRole; isActive: boolean; permissions: ControlRoomPermissionKey[]}
 
-function TeamUsersPanel({users, currentUserId, canEdit}: {users: ManagedUser[]; currentUserId: string; canEdit: boolean}) {
+function PermissionChoices({selected, onChange, disabled = false}: {selected: ControlRoomPermissionKey[]; onChange: (permission: ControlRoomPermissionKey, checked: boolean) => void; disabled?: boolean}) {
+  return <div className={styles.permissionGrid}>{ALL_PERMISSIONS.map(({key, label}) => <label className={styles.permissionOption} key={key}><input type="checkbox" name="permissions" value={key} checked={selected.includes(key)} disabled={disabled} onChange={(event) => onChange(key, event.currentTarget.checked)} /><span>{label}</span></label>)}</div>
+}
+
+function TeamUsersPanel({users, currentUserId, canEdit, permissionsSaved}: {users: ManagedUser[]; currentUserId: string; canEdit: boolean; permissionsSaved: boolean}) {
   const [state, action, pending] = useActionState(createControlRoomUser, {error: ''})
+  const [role, setRole] = useState<ControlRoomRole>('editor')
+  const [newPermissions, setNewPermissions] = useState<ControlRoomPermissionKey[]>(DEFAULT_ROLE_PERMISSIONS.editor)
+  const [editingUser, setEditingUser] = useState<ManagedUser | null>(null)
+  const [editingPermissions, setEditingPermissions] = useState<ControlRoomPermissionKey[]>([])
+  const updateSelection = (setter: Dispatch<SetStateAction<ControlRoomPermissionKey[]>>) => (permission: ControlRoomPermissionKey, checked: boolean) => setter((current) => checked ? [...new Set([...current, permission])] : current.filter((item) => item !== permission))
   return <div className={styles.teamPanel}>
     <section className={styles.userCreateCard}><div><span className={styles.eyebrow}>TEAM ACCESS</span><h2>Create an account</h2><p>Passwords are protected with scrypt before they are stored.</p></div>
-      <form action={action} className={styles.userCreateForm}><label className={styles.field}><span>Username</span><input name="username" placeholder="Enter username..." autoCapitalize="none" minLength={3} maxLength={32} required disabled={!canEdit} /></label><label className={styles.field}><span>Display name</span><input name="displayName" placeholder="Team member name" maxLength={80} required disabled={!canEdit} /></label><label className={styles.field}><span>Role</span><select name="role" defaultValue="editor" disabled={!canEdit}><option value="owner">Owner</option><option value="editor">Editor</option><option value="marketing">Marketing</option></select></label><label className={styles.field}><span>Temporary password</span><input name="password" type="password" placeholder="At least 8 characters..." minLength={8} autoComplete="new-password" required disabled={!canEdit} /></label>{!canEdit && <p className={styles.inlineHint}>Connect a Sanity write token to manage accounts.</p>}<button className={styles.primaryButton} type="submit" disabled={!canEdit || pending}>{pending ? 'Creating…' : 'Create user'}</button>{state.error && <p className={state.success ? styles.userSuccess : styles.inlineError} role={state.success ? 'status' : 'alert'}>{state.success ? 'Account created.' : state.error}</p>}</form>
+      <form action={action} className={styles.userCreateForm}>
+        <label className={styles.field}><span>Username</span><input name="username" placeholder="Enter username..." autoCapitalize="none" minLength={3} maxLength={32} required disabled={!canEdit} /></label>
+        <label className={styles.field}><span>Display name</span><input name="displayName" placeholder="Team member name" maxLength={80} required disabled={!canEdit} /></label>
+        <label className={styles.field}><span>Role</span><select name="role" value={role} disabled={!canEdit} onChange={(event) => {const next = event.currentTarget.value as ControlRoomRole; setRole(next); setNewPermissions(DEFAULT_ROLE_PERMISSIONS[next])}}><option value="owner">Owner</option><option value="editor">Editor</option><option value="marketing">Marketing</option></select></label>
+        <label className={styles.field}><span>Temporary password</span><input name="password" type="password" placeholder="At least 8 characters..." minLength={8} autoComplete="new-password" required disabled={!canEdit} /></label>
+        <div className={styles.permissionPicker}><div className={styles.permissionPickerHeader}><strong>Module permissions</strong>{role !== 'owner' && <span><button type="button" onClick={() => setNewPermissions(ALL_PERMISSIONS.map(({key}) => key))} disabled={!canEdit}>Select all</button><button type="button" onClick={() => setNewPermissions([])} disabled={!canEdit}>Clear</button></span>}</div>
+          {role === 'owner' ? <p className={styles.inlineHint}>Owners always have full permissions, including Users and Activity Log.</p> : <PermissionChoices selected={newPermissions} onChange={updateSelection(setNewPermissions)} disabled={!canEdit} />}
+        </div>
+        {!canEdit && <p className={styles.inlineHint}>Connect a Sanity write token to manage accounts.</p>}
+        <button className={styles.primaryButton} type="submit" disabled={!canEdit || pending}>{pending ? 'Creating…' : 'Create user'}</button>
+        {state.error && <p className={state.success ? styles.userSuccess : styles.inlineError} role={state.success ? 'status' : 'alert'}>{state.success ? 'Account created.' : state.error}</p>}
+      </form>
     </section>
-    <section className={styles.userList}><h2>Team accounts <span>{users.length}</span></h2>{users.map((user) => <article className={styles.userRow} key={user._id}><div><strong>{user.displayName}</strong><span>@{user.username} · {user.role}</span></div><span className={`${styles.statusBadge} ${user.isActive ? styles.statusConnected : styles.statusMissing}`}><span />{user.isActive ? 'Active' : 'Inactive'}</span><form action={toggleControlRoomUser}><input type="hidden" name="userId" value={user._id}/><input type="hidden" name="isActive" value={String(!user.isActive)}/><button className={styles.secondaryButton} type="submit" disabled={!canEdit || user._id === currentUserId}>{user.isActive ? 'Deactivate' : 'Activate'}</button></form></article>)}</section>
+    <section className={styles.userList}><h2>Team accounts <span>{users.length}</span></h2>{permissionsSaved && <div className={styles.successNotice} role="status"><Check size={16}/> Permissions saved.</div>}{users.map((user) => <article className={styles.userRow} key={user._id}><div><strong>{user.displayName}</strong><span>@{user.username} · {user.role}</span></div><span className={`${styles.statusBadge} ${user.isActive ? styles.statusConnected : styles.statusMissing}`}><span />{user.isActive ? 'Active' : 'Inactive'}</span><div className={styles.userRowActions}>{user.role !== 'owner' && <button className={styles.secondaryButton} type="button" disabled={!canEdit} onClick={() => {setEditingUser(user);setEditingPermissions(user.permissions)}}>Edit Permissions</button>}<form action={toggleControlRoomUser}><input type="hidden" name="userId" value={user._id}/><input type="hidden" name="isActive" value={String(!user.isActive)}/><button className={styles.secondaryButton} type="submit" disabled={!canEdit || user._id === currentUserId}>{user.isActive ? 'Deactivate' : 'Activate'}</button></form></div></article>)}</section>
+    {editingUser && <div className={styles.passwordBackdrop} role="presentation" onMouseDown={(event) => {if (event.target === event.currentTarget) setEditingUser(null)}}><section className={styles.permissionDialog} role="dialog" aria-modal="true" aria-labelledby="permission-dialog-title"><header className={styles.permissionDialogHeader}><div><span className={styles.eyebrow}>TEAM ACCESS</span><h2 id="permission-dialog-title">Permissions for {editingUser.displayName}</h2><p>Changes take effect on the user’s next protected request.</p></div><button type="button" className={styles.iconButton} aria-label="Close permissions" onClick={() => setEditingUser(null)}><X size={18}/></button></header><form action={updateControlRoomUserPermissions} className={styles.permissionEditForm}><input type="hidden" name="userId" value={editingUser._id}/><div className={styles.permissionPickerHeader}><strong>Module permissions</strong><span><button type="button" onClick={() => setEditingPermissions(ALL_PERMISSIONS.map(({key}) => key))}>Select all</button><button type="button" onClick={() => setEditingPermissions([])}>Clear</button></span></div><PermissionChoices selected={editingPermissions} onChange={updateSelection(setEditingPermissions)} /><footer className={styles.permissionDialogActions}><button type="button" className={styles.secondaryButton} onClick={() => setEditingUser(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save permissions</button></footer></form></section></div>}
   </div>
 }
 
-export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false, isOwner = false, users = [], currentUserId = ''}: {document: Record<string, unknown> | null; canEdit: boolean; tab?: string; saved?: boolean; isOwner?: boolean; users?: ManagedUser[]; currentUserId?: string}) {
-  const tabs = isOwner ? [...settingsTabs, {id: 'users', label: 'Users'}] : settingsTabs
+export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false, permissionsSaved = false, isOwner = false, permissions = [], users = [], currentUserId = ''}: {document: Record<string, unknown> | null; canEdit: boolean; tab?: string; saved?: boolean; permissionsSaved?: boolean; isOwner?: boolean; permissions?: ControlRoomPermissionKey[]; users?: ManagedUser[]; currentUserId?: string}) {
+  const allowedSettingsTabs = settingsTabs.filter((item) => isOwner || permissions.includes(item.id === 'marketing' ? 'settings_marketing' : 'settings_clinic'))
+  const tabs = isOwner ? [...allowedSettingsTabs, {id: 'users', label: 'Users'}] : allowedSettingsTabs
   const selected = tabs.some((item) => item.id === tab) ? tab : 'clinic'
   const values = document || {_id: 'siteSettings', _type: 'siteSettings'}
   return <>
     <div className={styles.tabList} role="tablist" aria-label="Site settings sections">{tabs.map((item) => <a role="tab" aria-selected={selected === item.id} className={`${styles.tab} ${selected === item.id ? styles.tabSelected : ''}`} key={item.id} href={`/control-room/settings?tab=${item.id}`}>{item.label}</a>)}</div>
-    {selected === 'users' && isOwner ? <TeamUsersPanel users={users} currentUserId={currentUserId} canEdit={canEdit} /> : selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
+    {selected === 'users' && isOwner ? <TeamUsersPanel users={users} currentUserId={currentUserId} canEdit={canEdit} permissionsSaved={permissionsSaved} /> : selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
       <div className={styles.settingsFieldGrid}>{settingsFields[selected].map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
       <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save &amp; Publish</button></div>
     </form>}

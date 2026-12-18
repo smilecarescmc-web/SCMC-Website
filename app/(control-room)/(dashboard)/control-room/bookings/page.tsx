@@ -2,12 +2,13 @@ import type {Metadata} from 'next'
 import {ShieldCheck} from 'lucide-react'
 import {BookingsWorkspace, PageHeading} from '../ControlRoomModules'
 import {getControlRoomBookings} from '@/sanity/lib/control-room'
-import {hasControlRoomWriteAccess} from '@/sanity/lib/control-room-auth'
+import {hasControlRoomWriteAccess, requireControlRoomPermission} from '@/sanity/lib/control-room-auth'
 import styles from '../control-room.module.css'
 
 export const metadata: Metadata = {title: 'Patient Bookings'}
 
 export default async function BookingsPage({searchParams}: {searchParams: Promise<{status?: string}>}) {
+  await requireControlRoomPermission('bookings')
   const [{status}, canEdit] = await Promise.all([searchParams, hasControlRoomWriteAccess()])
   const bookings = canEdit ? await getControlRoomBookings() : []
   const validStatus = ['All','New','Contacted','Confirmed','Completed','Cancelled'].includes(status || '') ? status || 'All' : 'All'

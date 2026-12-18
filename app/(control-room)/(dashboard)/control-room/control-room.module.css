@@ -115,6 +115,23 @@
 .userRow strong { overflow: hidden; color: var(--cr-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .userRow > div span { color: var(--cr-muted); font-size: 10px; text-transform: capitalize; }
 .userSuccess { color: var(--cr-accent) !important; font-size: 12px; }
+.userRowActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.permissionPicker { display: grid; gap: 11px; padding: 14px; border: 1px solid var(--cr-line); border-radius: 13px; background: rgba(52,211,153,.035); }
+.permissionPickerHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.permissionPickerHeader > strong { color: var(--cr-text); font-size: 12px; }
+.permissionPickerHeader > span { display: flex; gap: 10px; }
+.permissionPickerHeader button { padding: 0; border: 0; color: var(--cr-accent); background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+.permissionPickerHeader button:disabled { cursor: not-allowed; opacity: .5; }
+.permissionGrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.permissionOption { display: flex !important; min-height: 38px; align-items: center; gap: 9px !important; padding: 7px 9px; border: 1px solid var(--cr-line); border-radius: 10px; color: var(--cr-muted) !important; background: var(--cr-panel-solid); font-size: 11px !important; cursor: pointer; }
+.permissionOption input { flex: 0 0 auto; width: 16px !important; height: 16px !important; margin: 0; accent-color: var(--cr-accent); }
+.permissionOption:has(input:checked) { border-color: var(--cr-line-strong); color: var(--cr-text) !important; background: rgba(52,211,153,.07); }
+.permissionDialog { width: min(100%, 650px); max-height: min(90dvh, 780px); overflow: auto; box-sizing: border-box; padding: 25px; border: 1px solid var(--cr-line-strong); border-radius: 22px; color: var(--cr-text); background: var(--cr-panel-solid); box-shadow: 0 28px 90px rgba(0,0,0,.32); }
+.permissionDialogHeader { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.permissionDialogHeader h2 { margin: 7px 0 5px; font-size: 20px; }
+.permissionDialogHeader p { margin: 0; color: var(--cr-muted); font-size: 12px; }
+.permissionEditForm { display: grid; gap: 16px; }
+.permissionDialogActions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 4px; }
 .drawerActions { display: flex; align-items: center; gap: 9px; }
 .deleteButton { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; padding: 0 13px; border: 1px solid rgba(248,113,113,.36); border-radius: 11px; color: #fca5a5; background: rgba(248,113,113,.08); font: inherit; font-size: 12px; cursor: pointer; }
 .shell[data-theme="light"] .deleteButton { color: #b42318; background: rgba(220,38,38,.05); }
@@ -426,6 +443,8 @@
   .teamPanel { grid-template-columns: minmax(0, 1fr); }
   .userRow { grid-template-columns: minmax(0, 1fr) auto; }
   .userRow form { grid-column: 1 / -1; }
+  .userRowActions { grid-column: 1 / -1; }
+  .permissionGrid { grid-template-columns: minmax(0,1fr); }
   .auditFilters { grid-template-columns: minmax(0, 1fr); }
   .auditFilters .primaryButton { width: 100%; }
   .drawerFooter { align-items: flex-start; flex-wrap: wrap; }

@@ -7,16 +7,17 @@ import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, BookOpenText, CalendarCheck2, ChevronLeft, ClipboardList, Command, Eye, EyeOff, FileText, Home, LayoutDashboard, Menu, Moon, Settings2, ShieldCheck, Sun, Stethoscope, X} from 'lucide-react'
 import {changeControlRoomPassword, logoutAction} from './actions'
 import type {ControlRoomUser} from '@/sanity/lib/control-room-auth'
+import type {ControlRoomPermissionKey} from '@/sanity/lib/control-room-permissions'
 import styles from './control-room.module.css'
 
 const navigation = [
   {label: 'Overview', href: '/control-room', icon: LayoutDashboard},
-  {label: 'Patient Bookings', href: '/control-room/bookings', icon: CalendarCheck2},
-  {label: 'Doctors', href: '/control-room/doctors', icon: Stethoscope},
-  {label: 'Medical Services', href: '/control-room/services', icon: Activity},
-  {label: 'Articles & Offers', href: '/control-room/articles', icon: FileText},
-  {label: 'Pages Manager', href: '/control-room/pages', icon: Home},
-  {label: 'Site Settings', href: '/control-room/settings', icon: Settings2},
+  {label: 'Patient Bookings', href: '/control-room/bookings', icon: CalendarCheck2, permission: 'bookings'},
+  {label: 'Doctors', href: '/control-room/doctors', icon: Stethoscope, permission: 'doctors'},
+  {label: 'Medical Services', href: '/control-room/services', icon: Activity, permission: 'services'},
+  {label: 'Articles & Offers', href: '/control-room/articles', icon: FileText, permission: 'articles'},
+  {label: 'Pages Manager', href: '/control-room/pages', icon: Home, permission: 'pages'},
+  {label: 'Site Settings', href: '/control-room/settings', icon: Settings2, permissions: ['settings_clinic', 'settings_marketing']},
   {label: 'Activity Log', href: '/control-room/audit-log', icon: ClipboardList, ownerOnly: true},
 ]
 
@@ -59,7 +60,12 @@ export function ControlRoomFrame({children, writeReady, user}: {children: ReactN
     </div>
     <nav className={styles.navigation} aria-label="Control Room navigation">
       <span className={styles.navLabel}>WORKSPACE</span>
-      {navigation.filter((item) => !item.ownerOnly || user.role === 'owner').map(({label, href, icon: Icon}) => {
+      {navigation.filter((item) => {
+        if (item.ownerOnly) return user.role === 'owner'
+        if (item.permission) return user.role === 'owner' || user.permissions.includes(item.permission as ControlRoomPermissionKey)
+        if ('permissions' in item && item.permissions) return user.role === 'owner' || item.permissions.some((permission) => user.permissions.includes(permission as ControlRoomPermissionKey))
+        return true
+      }).map(({label, href, icon: Icon}) => {
         const active = href === '/control-room' ? pathname === href : pathname.startsWith(href)
         return <Link key={href} href={href} onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} className={`${styles.navLink} ${active ? styles.navActive : ''}`}>
           <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{active && <ChevronLeft className={styles.activeArrow} size={15} />}

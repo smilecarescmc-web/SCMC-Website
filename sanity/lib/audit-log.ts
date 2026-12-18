@@ -1,7 +1,7 @@
 import 'server-only'
-import {getControlRoomWriteClient, type ControlRoomRole} from './control-room-auth'
+import {getControlRoomReadClient, getControlRoomWriteClient, type ControlRoomRole} from './control-room-auth'
 
-export type AuditAction = 'create' | 'update' | 'publish' | 'delete' | 'login' | 'logout' | 'password_change' | 'user_create' | 'user_toggle' | 'booking_status'
+export type AuditAction = 'create' | 'update' | 'publish' | 'delete' | 'login' | 'logout' | 'password_change' | 'user_create' | 'user_toggle' | 'user_permissions_update' | 'booking_status'
 export type AuditEntityType = 'doctor' | 'service' | 'article' | 'page' | 'settings' | 'marketing' | 'booking' | 'user' | 'auth'
 
 export type AuditEventInput = {
@@ -42,7 +42,7 @@ export async function getAuditLogs({limit = 100, search = '', entityType = ''}: 
   const pattern = safeSearch ? `*${safeSearch}*` : ''
   const safeEntity = (['doctor', 'service', 'article', 'page', 'settings', 'marketing', 'booking', 'user', 'auth'] as const).includes(entityType as AuditEntityType) ? entityType : ''
   try {
-    const rows = await getControlRoomWriteClient().fetch<AuditLogEntry[]>(
+    const rows = await getControlRoomReadClient().fetch<AuditLogEntry[]>(
       `*[_type == "auditLog" && ($entityType == "" || entityType == $entityType) && ($pattern == "" || lower(actorUsername) match $pattern || lower(actorDisplayName) match $pattern || lower(entityLabel) match $pattern || lower(summary) match $pattern)] | order(timestamp desc)[0...$limit]{_id,timestamp,actorUsername,actorDisplayName,actorRole,action,entityType,entityId,entityLabel,summary}`,
       {entityType: safeEntity, pattern, limit: safeLimit},
       {cache: 'no-store'},
