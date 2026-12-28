@@ -1,6 +1,8 @@
 'use client'
 
-import {useActionState, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction} from 'react'
+import {Suspense, useActionState, useEffect, useMemo, useState, useTransition, type Dispatch, type ReactNode, type SetStateAction} from 'react'
+import {useFormStatus} from 'react-dom'
+import {useSearchParams} from 'next/navigation'
 import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, ArrowRight, BadgeCheck, CalendarCheck2, Check, FileText, ImagePlus, Search, ShieldCheck, Stethoscope, X} from 'lucide-react'
 import {createControlRoomUser, deleteCatalogItem, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking, updateControlRoomUserPermissions} from './actions'
@@ -60,19 +62,160 @@ const catalogLabels: Record<CatalogKind, {title: string; titleAr: string; detail
   post: {title: 'titleEn', titleAr: 'titleAr', detail: 'excerptEn', detailAr: 'categories', image: 'featuredImage', fallback: 'Article image'},
 }
 
+function CatalogQueryWatcher({onMutationQuery}: {onMutationQuery: () => void}) {
+  const searchParams = useSearchParams()
+  const signal = ['created', 'saved', 'updated', 'deleted']
+    .map((key) => `${key}=${searchParams.get(key) || ''}`)
+    .join('&')
+  useEffect(() => {
+    if (
+      searchParams.get('created') === '1' ||
+      searchParams.get('saved') === '1' ||
+      searchParams.get('updated') === '1' ||
+      searchParams.get('deleted') === '1'
+    ) {
+      onMutationQuery()
+    }
+  }, [signal, searchParams, onMutationQuery])
+  return null
+}
+
+function CatalogEditorFooter({
+  canEdit,
+  isCreating,
+  kindLabel,
+  confirmingDelete,
+  isDeleting,
+  onSetConfirmingDelete,
+  onConfirmDelete,
+  onClose,
+  onPendingChange,
+}: {
+  canEdit: boolean
+  isCreating: boolean
+  kindLabel: string
+  confirmingDelete: boolean
+  isDeleting: boolean
+  onSetConfirmingDelete: (value: boolean) => void
+  onConfirmDelete: () => void
+  onClose: () => void
+  onPendingChange: (pending: boolean) => void
+}) {
+  const {pending: isSaving} = useFormStatus()
+  const isBusy = isSaving || isDeleting
+
+  useEffect(() => {
+    onPendingChange(isSaving)
+  }, [isSaving, onPendingChange])
+
+  return (
+    <div className={styles.drawerFooter}>
+      <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isBusy}>
+        Close
+      </button>
+      <div className={styles.drawerActions}>
+        {canEdit && !isCreating && (
+          confirmingDelete ? (
+            <div className={styles.inlineConfirmGroup} role="group" aria-label={`Confirm deleting ${kindLabel}`}>
+              <span className={styles.inlineConfirmText}>Delete permanently?</span>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => onSetConfirmingDelete(false)}
+                disabled={isBusy}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.deleteButtonConfirm}
+                onClick={onConfirmDelete}
+                disabled={isBusy}
+              >
+                {isDeleting ? 'Deleting...' : 'Confirm delete'}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={styles.deleteButton}
+              onClick={() => onSetConfirmingDelete(true)}
+              disabled={isBusy}
+            >
+              Delete
+            </button>
+          )
+        )}
+        <button className={styles.primaryButton} type="submit" disabled={!canEdit || isBusy}>
+          {isSaving ? (isCreating ? 'Creating...' : 'Saving...') : (isCreating ? `Create ${kindLabel}` : 'Save changes')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; items: CatalogItem[]; canEdit: boolean}) {
   const [active, setActive] = useState<CatalogItem | null>(null)
   const [search, setSearch] = useState('')
   const [seoLang, setSeoLang] = useState<'en' | 'ar'>('en')
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [isDeleting, startDeleteTransition] = useTransition()
+  const [modalError, setModalError] = useState('')
+  const isBusy = isSaving || isDeleting
+
+  const closeModal = () => {
+    setActive(null)
+    setConfirmingDelete(false)
+    setIsSaving(false)
+    setModalError('')
+  }
+
+  const handleMutationQuery = useMemo(() => () => {
+    setActive(null)
+    setConfirmingDelete(false)
+    setIsSaving(false)
+    setModalError('')
+  }, [])
+
+  const itemsSignature = useMemo(
+    () =>
+      items
+        .map((item) =>
+          [
+            item._id,
+            item.displayOrder ?? '',
+            item.isActive === false ? '0' : '1',
+            item.nameEn || item.titleEn || '',
+            item.nameAr || item.titleAr || '',
+          ].join(':'),
+        )
+        .join('|'),
+    [items],
+  )
+  const [lastItemsSignature, setLastItemsSignature] = useState(itemsSignature)
+
+  useEffect(() => {
+    if (itemsSignature !== lastItemsSignature) {
+      setLastItemsSignature(itemsSignature)
+      setActive(null)
+      setConfirmingDelete(false)
+      setIsSaving(false)
+      setModalError('')
+    }
+  }, [itemsSignature, lastItemsSignature])
 
   useEffect(() => {
     if (!active) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setActive(null)
+      if (event.key === 'Escape' && !isBusy) {
+        if (confirmingDelete) setConfirmingDelete(false)
+        else closeModal()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [active])
+  }, [active, isBusy, confirmingDelete])
   const labels = catalogLabels[kind]
   const filtered = useMemo(() => items.filter((item) => `${item[labels.title as keyof CatalogItem] || ''} ${item[labels.titleAr as keyof CatalogItem] || ''} ${item[labels.detail as keyof CatalogItem] || ''}`.toLowerCase().includes(search.toLowerCase())), [items, labels, search])
   const names = kind === 'doctor' ? ['nameEn', 'nameAr', 'specialtyEn', 'specialtyAr', 'displayOrder', 'isActive'] : kind === 'service' ? ['titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'displayOrder', 'isActive'] : ['titleEn', 'titleAr', 'excerptEn', 'categories', 'categoriesAr', 'date', 'isActive']
@@ -87,6 +230,8 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   const kindLabel = kind === 'doctor' ? 'Doctor' : kind === 'service' ? 'Service' : 'Article'
   const openCreateModal = () => {
     setSeoLang('en')
+    setConfirmingDelete(false)
+    setModalError('')
     setActive({
       _id: '__new__',
       isActive: true,
@@ -96,7 +241,25 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   }
   const openEditModal = (item: CatalogItem) => {
     setSeoLang('en')
+    setConfirmingDelete(false)
+    setModalError('')
     setActive(item)
+  }
+  const handleConfirmDelete = () => {
+    if (!active || active._id === '__new__' || isBusy) return
+    const fd = new FormData()
+    fd.set('kind', kind)
+    fd.set('documentId', active._id)
+    setModalError('')
+    startDeleteTransition(async () => {
+      try {
+        await deleteCatalogItem(fd)
+        closeModal()
+      } catch (error) {
+        if (error && typeof error === 'object' && 'digest' in error) throw error
+        setModalError(error instanceof Error ? error.message : 'Could not delete this item. Please try again.')
+      }
+    })
   }
   const valueOf = (item: CatalogItem, name: string) => {
     const value = item[name as keyof CatalogItem]
@@ -106,6 +269,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
     return value == null ? '' : String(value)
   }
   return <>
+    <Suspense fallback={null}><CatalogQueryWatcher onMutationQuery={handleMutationQuery} /></Suspense>
     <div className={styles.catalogToolbar}>
       <label className={styles.searchBox}><Search size={17} /><input aria-label={`Search ${kind === 'post' ? 'articles and offers' : kind + 's'}`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or title" /></label>
       <button id="new" className={styles.primaryButton} type="button" onClick={openCreateModal} disabled={!canEdit}>+ New {kindLabel}</button>
@@ -123,9 +287,9 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
         </motion.button>
       })}</div>}
     <AnimatePresence>
-      {active && <motion.div className={styles.drawerBackdrop} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} onMouseDown={(event) => {if (event.target === event.currentTarget) setActive(null)}}>
+      {active && <motion.div className={styles.drawerBackdrop} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} onMouseDown={(event) => {if (event.target === event.currentTarget && !isBusy) closeModal()}}>
         <motion.div className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="catalog-drawer-title" initial={{scale: .96, y: 12, opacity: 0}} animate={{scale: 1, y: 0, opacity: 1}} exit={{scale: .96, y: 12, opacity: 0}} transition={{duration: .18}}>
-          <div className={styles.drawerHeader}><div><span className={styles.eyebrow}>{isCreating ? `NEW ${kindLabel.toUpperCase()}` : canEdit ? 'CONTENT EDITOR' : 'CONTENT PREVIEW'}</span><h2 id="catalog-drawer-title">{isCreating ? `Add New ${kindLabel}` : String(active[labels.title as keyof CatalogItem] || 'Content item')}</h2></div><button type="button" className={styles.iconButton} onClick={() => setActive(null)} aria-label="Close editor"><X size={18} /></button></div>
+          <div className={styles.drawerHeader}><div><span className={styles.eyebrow}>{isCreating ? `NEW ${kindLabel.toUpperCase()}` : canEdit ? 'CONTENT EDITOR' : 'CONTENT PREVIEW'}</span><h2 id="catalog-drawer-title">{isCreating ? `Add New ${kindLabel}` : String(active[labels.title as keyof CatalogItem] || 'Content item')}</h2></div><button type="button" className={styles.iconButton} onClick={closeModal} disabled={isBusy} aria-label="Close editor"><X size={18} /></button></div>
           <form key={active._id} action={saveCatalogItem} className={styles.drawerForm}>
             <div className={styles.drawerBody}>
               <input type="hidden" name="kind" value={kind} /><input type="hidden" name="documentId" value={active._id} />
@@ -173,8 +337,19 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
               })()}
               <label className={`${styles.field} ${styles.fullField}`}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
               <p className={styles.helpText}>Images are uploaded securely to Sanity. Existing images remain unchanged when no replacement is selected.</p>
+              {modalError && <p className={styles.modalError} role="alert">{modalError}</p>}
             </div>
-            <div className={styles.drawerFooter}><button type="button" className={styles.secondaryButton} onClick={() => setActive(null)}>Close</button><div className={styles.drawerActions}>{canEdit && !isCreating && <button className={styles.deleteButton} type="submit" formAction={deleteCatalogItem} formNoValidate onClick={(event) => {if (!window.confirm(`Delete this ${kind === 'post' ? 'article or offer' : kind}? This cannot be undone.`)) event.preventDefault()}}>Delete</button>}<button className={styles.primaryButton} type="submit" disabled={!canEdit}>{isCreating ? `Create ${kindLabel}` : 'Save changes'}</button></div></div>
+            <CatalogEditorFooter
+              canEdit={canEdit}
+              isCreating={isCreating}
+              kindLabel={kindLabel}
+              confirmingDelete={confirmingDelete}
+              isDeleting={isDeleting}
+              onSetConfirmingDelete={setConfirmingDelete}
+              onConfirmDelete={handleConfirmDelete}
+              onClose={closeModal}
+              onPendingChange={setIsSaving}
+            />
           </form>
         </motion.div>
       </motion.div>}
