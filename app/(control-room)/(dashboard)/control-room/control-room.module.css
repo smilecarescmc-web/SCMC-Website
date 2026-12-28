@@ -911,3 +911,42 @@
 .shell[data-theme="light"] textarea::-webkit-scrollbar-thumb:hover {
   background: rgba(12, 93, 73, .48);
 }
+
+/* Pages Manager Section CRUD Grid */
+.pageSectionsWrap {
+  margin-top: 32px;
+  padding: 24px;
+  border: 1px solid var(--cr-line);
+  border-radius: 18px;
+  background: var(--cr-panel-solid);
+  box-shadow: var(--cr-shadow);
+}
+.pageSectionHint {
+  margin: 0 0 16px;
+  color: var(--cr-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.pageSectionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.pageSectionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--cr-line);
+  border-radius: 14px;
+  background: var(--cr-panel);
+  color: var(--cr-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, transform .16s ease;
+}
+.pageSectionCard:hover {
+  border-color: var(--cr-line-strong);
+  transform: translateY(-2px);
+}

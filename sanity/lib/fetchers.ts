@@ -9,7 +9,7 @@ import {
 } from './queries'
 import { officialDoctors, type OfficialDoctorSummary } from '@/lib/officialDoctors'
 import { officialBlogData } from '@/lib/official-blog.generated'
-import { services as localServices, getService as getLocalService, type Service } from '@/lib/scmcFullData'
+import { services as localServices, type Service } from '@/lib/scmcFullData'
 
 export type SanityDoctor = OfficialDoctorSummary & {
   _id?: string
@@ -77,6 +77,7 @@ export type SanityService = Service & {
 }
 
 const DEFAULT_REVALIDATE = 300 // ISR revalidation cadence in seconds
+const livePublicClient = client.withConfig({useCdn: false, perspective: 'published'})
 
 function portableTextHtml(value: any): string {
   if (typeof value === 'string') return value
@@ -107,7 +108,7 @@ function portableTextHtml(value: any): string {
  */
 export async function getDoctors(): Promise<SanityDoctor[]> {
   try {
-    const data = await client.fetch<any[]>(
+    const data = await livePublicClient.fetch<any[]>(
       DOCTORS_QUERY,
       {},
       {
@@ -153,7 +154,7 @@ export async function getDoctors(): Promise<SanityDoctor[]> {
 export async function getDoctorBySlug(slug: string): Promise<SanityDoctor | null> {
   const fallback = officialDoctors.find((d) => d.slug === slug)
   try {
-    const doc = await client.fetch<any>(
+    const doc = await livePublicClient.fetch<any>(
       DOCTOR_BY_SLUG_QUERY,
       { slug },
       {
@@ -194,7 +195,7 @@ export async function getDoctorBySlug(slug: string): Promise<SanityDoctor | null
  */
 export async function getBlogPosts(): Promise<SanityBlogPost[]> {
   try {
-    const data = await client.fetch<any[]>(
+    const data = await livePublicClient.fetch<any[]>(
       BLOG_POSTS_QUERY,
       {},
       {
@@ -243,7 +244,7 @@ export async function getBlogPosts(): Promise<SanityBlogPost[]> {
 export async function getBlogPostBySlug(slug: string): Promise<SanityBlogPost | null> {
   const fallback = officialBlogData.find((p) => p.slug === slug) as SanityBlogPost | undefined
   try {
-    const post = await client.fetch<any>(
+    const post = await livePublicClient.fetch<any>(
       BLOG_POST_BY_SLUG_QUERY,
       { slug },
       {
@@ -285,11 +286,42 @@ export async function getBlogPostBySlug(slug: string): Promise<SanityBlogPost | 
 }
 
 /**
+ * Map a Sanity service document safely, supporting both the 6 core local
+ * departments and newly created custom services added in Control Room.
+ */
+function mapSanityService(item: any, idx = 0): SanityService {
+  const fallback = localServices.find((s) => s.key === item.key)
+  const key = String(item.key || item.slug || `service-${idx + 1}`)
+  const route = item.route || fallback?.route || `/services/${key}`
+  return {
+    _id: item._id,
+    key: key as Service['key'],
+    index: item.index || fallback?.index || String(idx + 1).padStart(2, '0'),
+    title: item.titleEn || fallback?.title || 'Untitled Service',
+    kicker: item.kickerEn || fallback?.kicker || 'Smile Care Medical Center',
+    description: item.descriptionEn || fallback?.description || '',
+    intro: item.introEn || fallback?.intro || item.descriptionEn || '',
+    bullets: Array.isArray(item.bulletsEn) && item.bulletsEn.length > 0 ? item.bulletsEn : (fallback?.bullets || []),
+    image: item.image || fallback?.image || '',
+    route,
+    meta: Array.isArray(item.meta) && item.meta.length > 0 ? item.meta : (fallback?.meta || []),
+    titleAr: item.titleAr || undefined,
+    kickerAr: item.kickerAr || undefined,
+    descriptionAr: item.descriptionAr || undefined,
+    introAr: item.introAr || undefined,
+    nextEn: item.nextEn,
+    nextAr: item.nextAr,
+    bulletsAr: Array.isArray(item.bulletsAr) ? item.bulletsAr : undefined,
+    seo: item.seo,
+  }
+}
+
+/**
  * Fetch all clinical services from Sanity with fallback.
  */
 export async function getServices(): Promise<SanityService[]> {
   try {
-    const data = await client.fetch<any[]>(
+    const data = await livePublicClient.fetch<any[]>(
       SERVICES_QUERY,
       {},
       {
@@ -301,26 +333,7 @@ export async function getServices(): Promise<SanityService[]> {
     )
 
     if (Array.isArray(data) && data.length > 0) {
-      return data.map((item) => ({
-        key: item.key,
-        index: item.index || '01',
-        title: item.titleEn || getLocalService(item.key as any).title,
-        kicker: item.kickerEn || getLocalService(item.key as any).kicker,
-        description: item.descriptionEn || getLocalService(item.key as any).description,
-        intro: item.introEn || getLocalService(item.key as any).intro,
-        bullets: item.bulletsEn || getLocalService(item.key as any).bullets,
-        image: item.image || getLocalService(item.key as any).image,
-        route: item.route || getLocalService(item.key as any).route,
-        meta: item.meta || getLocalService(item.key as any).meta,
-        titleAr: item.titleAr || undefined,
-        kickerAr: item.kickerAr || undefined,
-        descriptionAr: item.descriptionAr || undefined,
-        introAr: item.introAr || undefined,
-        nextEn: item.nextEn,
-        nextAr: item.nextAr,
-        bulletsAr: item.bulletsAr,
-        seo: item.seo,
-      }))
+      return data.map((item, idx) => mapSanityService(item, idx))
     }
   } catch (err) {
     console.warn('[Sanity Fetch Warning] Failed to fetch services from Sanity, using fallback:', err)
@@ -330,11 +343,12 @@ export async function getServices(): Promise<SanityService[]> {
 }
 
 /**
- * Fetch a single service by key from Sanity with fallback.
+ * Fetch a single service by key from Sanity with safe fallback.
+ * Returns null if the service does not exist in either Sanity or local defaults.
  */
-export async function getServiceByKey(key: string): Promise<SanityService> {
+export async function getServiceByKey(key: string): Promise<SanityService | null> {
   try {
-    const svc = await client.fetch<any>(
+    const svc = await livePublicClient.fetch<any>(
       SERVICE_BY_KEY_QUERY,
       { key },
       {
@@ -345,31 +359,13 @@ export async function getServiceByKey(key: string): Promise<SanityService> {
       }
     )
 
-    if (svc && svc.key) {
-      return {
-        key: svc.key,
-        index: svc.index || '01',
-        title: svc.titleEn || getLocalService(svc.key as any).title,
-        kicker: svc.kickerEn || getLocalService(svc.key as any).kicker,
-        description: svc.descriptionEn || getLocalService(svc.key as any).description,
-        intro: svc.introEn || getLocalService(svc.key as any).intro,
-        bullets: svc.bulletsEn || getLocalService(svc.key as any).bullets,
-        image: svc.image || getLocalService(svc.key as any).image,
-        route: svc.route || getLocalService(svc.key as any).route,
-        meta: svc.meta || getLocalService(svc.key as any).meta,
-        titleAr: svc.titleAr || undefined,
-        kickerAr: svc.kickerAr || undefined,
-        descriptionAr: svc.descriptionAr || undefined,
-        introAr: svc.introAr || undefined,
-        nextEn: svc.nextEn,
-        nextAr: svc.nextAr,
-        bulletsAr: svc.bulletsAr,
-        seo: svc.seo,
-      }
+    if (svc && (svc.key || svc.slug)) {
+      return mapSanityService(svc)
     }
   } catch (err) {
     console.warn(`[Sanity Fetch Warning] Failed to fetch service ${key} from Sanity:`, err)
   }
 
-  return { ...getLocalService(key as any) }
+  const localFallback = localServices.find((s) => s.key === key)
+  return localFallback ? { ...localFallback } : null
 }

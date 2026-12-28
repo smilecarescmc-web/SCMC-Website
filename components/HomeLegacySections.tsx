@@ -217,13 +217,27 @@ export function HomeWhyStandOut() {
           <h2>{cmsText("Why We Stand Out", "ماذا يميّزنا؟")}</h2>
         </div>
         <div className="scmc-standout__grid">
-          {items.map(({ title, body, Icon }, index) => (
-            <article className="scmc-standout__item" key={title}>
-              <span className="scmc-standout__icon"><Icon size={24} strokeWidth={1.55} /></span>
-              <h3>{String(cmsItems?.[index]?.[ar ? 'titleAr' : 'titleEn'] || cmsText(standOutEn[index]?.title || title, standOutAr[index]?.title || title))}</h3>
-              <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(standOutEn[index]?.body || body, standOutAr[index]?.body || body))}</p>
-            </article>
-          ))}
+          {cmsItems && cmsItems.length > 0
+            ? cmsItems.map((raw, index) => {
+                const fallback = items[index] || items[index % items.length]
+                const Icon = fallback.Icon
+                const title = String(raw[ar ? 'titleAr' : 'titleEn'] || raw[ar ? 'titleEn' : 'titleAr'] || fallback.title)
+                const body = String(raw[ar ? 'descriptionAr' : 'descriptionEn'] || raw[ar ? 'descriptionEn' : 'descriptionAr'] || fallback.body)
+                return (
+                  <article className="scmc-standout__item" key={String(raw._key || title || index)}>
+                    <span className="scmc-standout__icon"><Icon size={24} strokeWidth={1.55} /></span>
+                    <h3>{title}</h3>
+                    <p>{body}</p>
+                  </article>
+                )
+              })
+            : items.map(({ title, body, Icon }, index) => (
+                <article className="scmc-standout__item" key={title}>
+                  <span className="scmc-standout__icon"><Icon size={24} strokeWidth={1.55} /></span>
+                  <h3>{cmsText(standOutEn[index]?.title || title, standOutAr[index]?.title || title)}</h3>
+                  <p>{cmsText(standOutEn[index]?.body || body, standOutAr[index]?.body || body)}</p>
+                </article>
+              ))}
         </div>
       </div>
     </section>
@@ -245,12 +259,24 @@ export function HomeFaq() {
         </div>
 
         <div className="scmc-home-faq__list">
-          {items.map((item, index) => (
-            <details className="scmc-home-faq__item" key={item.q} open={index === 0}>
-              <summary>{String(cmsItems?.[index]?.[ar ? 'titleAr' : 'titleEn'] || cmsText(faqEn[index]?.q || item.q, faqAr[index]?.q || item.q))}</summary>
-              <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(faqEn[index]?.a || item.a, faqAr[index]?.a || item.a))}</p>
-            </details>
-          ))}
+          {cmsItems && cmsItems.length > 0
+            ? cmsItems.map((raw, index) => {
+                const fallback = items[index] || items[index % items.length]
+                const q = String(raw[ar ? 'titleAr' : 'titleEn'] || raw[ar ? 'titleEn' : 'titleAr'] || fallback.q)
+                const a = String(raw[ar ? 'descriptionAr' : 'descriptionEn'] || raw[ar ? 'descriptionEn' : 'descriptionAr'] || fallback.a)
+                return (
+                  <details className="scmc-home-faq__item" key={String(raw._key || q || index)} open={index === 0}>
+                    <summary>{q}</summary>
+                    <p>{a}</p>
+                  </details>
+                )
+              })
+            : items.map((item, index) => (
+                <details className="scmc-home-faq__item" key={item.q} open={index === 0}>
+                  <summary>{cmsText(faqEn[index]?.q || item.q, faqAr[index]?.q || item.q)}</summary>
+                  <p>{cmsText(faqEn[index]?.a || item.a, faqAr[index]?.a || item.a)}</p>
+                </details>
+              ))}
         </div>
       </div>
     </section>
@@ -274,21 +300,43 @@ export function HomeReviews() {
         </div>
 
         <div className="scmc-home-reviews__rail">
-          {items.map((item, index) => (
-            <article className="scmc-review-card" key={item.name}>
-              <span className="scmc-review-card__quote" aria-hidden="true">“</span>
-              <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(reviewsEn[index]?.quote || item.quote, reviewsAr[index]?.quote || item.quote))}</p>
-              <footer>
-                <div className="scmc-review-card__avatar">
-                  <Image src={String(cmsItems?.[index]?.imageUrl || (item.image || defaultImage))} alt="" fill sizes="58px" quality={65} />
-                </div>
-                <div>
-                  <strong>{String(cmsItems?.[index]?.[ar ? 'labelAr' : 'labelEn'] || cmsText(reviewsEn[index]?.name || item.name, reviewsAr[index]?.name || item.name))}</strong>
-                  <span>{cmsText("Review", "مراجعة")}</span>
-                </div>
-              </footer>
-            </article>
-          ))}
+          {cmsItems && cmsItems.length > 0
+            ? cmsItems.map((raw, index) => {
+                const fallback = items[index] || items[index % items.length]
+                const quote = String(raw[ar ? 'descriptionAr' : 'descriptionEn'] || raw[ar ? 'descriptionEn' : 'descriptionAr'] || fallback.quote)
+                const name = String(raw[ar ? 'labelAr' : 'labelEn'] || raw[ar ? 'labelEn' : 'labelAr'] || fallback.name)
+                const avatar = String(raw.imageUrl || fallback.image || defaultImage)
+                return (
+                  <article className="scmc-review-card" key={String(raw._key || name || index)}>
+                    <span className="scmc-review-card__quote" aria-hidden="true">“</span>
+                    <p>{quote}</p>
+                    <footer>
+                      <div className="scmc-review-card__avatar">
+                        <Image src={avatar} alt="" fill sizes="58px" quality={65} />
+                      </div>
+                      <div>
+                        <strong>{name}</strong>
+                        <span>{cmsText("Review", "مراجعة")}</span>
+                      </div>
+                    </footer>
+                  </article>
+                )
+              })
+            : items.map((item, index) => (
+                <article className="scmc-review-card" key={item.name}>
+                  <span className="scmc-review-card__quote" aria-hidden="true">“</span>
+                  <p>{cmsText(reviewsEn[index]?.quote || item.quote, reviewsAr[index]?.quote || item.quote)}</p>
+                  <footer>
+                    <div className="scmc-review-card__avatar">
+                      <Image src={item.image || defaultImage} alt="" fill sizes="58px" quality={65} />
+                    </div>
+                    <div>
+                      <strong>{cmsText(reviewsEn[index]?.name || item.name, reviewsAr[index]?.name || item.name)}</strong>
+                      <span>{cmsText("Review", "مراجعة")}</span>
+                    </div>
+                  </footer>
+                </article>
+              ))}
         </div>
       </div>
     </section>
@@ -304,13 +352,27 @@ export function HomeCarePillars() {
   return (
     <section className="scmc-section scmc-section--soft scmc-care-pillars" aria-label={cmsText("Care advantages", "مزايا الرعاية")}>
       <div className="scmc-shell scmc-care-pillars__grid">
-        {items.map(({ title, body, Icon }, index) => (
-          <article className={`scmc-care-pillar ${index % 2 ? "is-tinted" : ""}`} key={title}>
-            <span className="scmc-care-pillar__icon"><Icon size={23} strokeWidth={1.45} /></span>
-            <h3>{String(cmsItems?.[index]?.[ar ? 'titleAr' : 'titleEn'] || cmsText(carePillarsEn[index]?.title || title, carePillarsAr[index]?.title || title))}</h3>
-            <p>{String(cmsItems?.[index]?.[ar ? 'descriptionAr' : 'descriptionEn'] || cmsText(carePillarsEn[index]?.body || body, carePillarsAr[index]?.body || body))}</p>
-          </article>
-        ))}
+        {cmsItems && cmsItems.length > 0
+          ? cmsItems.map((raw, index) => {
+              const fallback = items[index] || items[index % items.length]
+              const Icon = fallback.Icon
+              const title = String(raw[ar ? 'titleAr' : 'titleEn'] || raw[ar ? 'titleEn' : 'titleAr'] || fallback.title)
+              const body = String(raw[ar ? 'descriptionAr' : 'descriptionEn'] || raw[ar ? 'descriptionEn' : 'descriptionAr'] || fallback.body)
+              return (
+                <article className={`scmc-care-pillar ${index % 2 ? "is-tinted" : ""}`} key={String(raw._key || title || index)}>
+                  <span className="scmc-care-pillar__icon"><Icon size={23} strokeWidth={1.45} /></span>
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                </article>
+              )
+            })
+          : items.map(({ title, body, Icon }, index) => (
+              <article className={`scmc-care-pillar ${index % 2 ? "is-tinted" : ""}`} key={title}>
+                <span className="scmc-care-pillar__icon"><Icon size={23} strokeWidth={1.45} /></span>
+                <h3>{cmsText(carePillarsEn[index]?.title || title, carePillarsAr[index]?.title || title)}</h3>
+                <p>{cmsText(carePillarsEn[index]?.body || body, carePillarsAr[index]?.body || body)}</p>
+              </article>
+            ))}
       </div>
     </section>
   );

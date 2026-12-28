@@ -26,7 +26,7 @@ export async function getPublicSiteContent(draft = false): Promise<PublicSiteCon
   const token = process.env.SANITY_API_READ_TOKEN
   const queryClient = draft && token
     ? client.withConfig({useCdn: false, token, perspective: 'drafts'})
-    : client
+    : client.withConfig({useCdn: false, perspective: 'published'})
   const options = draft ? {cache: 'no-store' as const} : {next: {revalidate: 300}}
   const request = queryClient.fetch<Array<PageSingletonData & { _id: string }>>(SINGLETONS_QUERY, {}, options)
     .then((docs) => {

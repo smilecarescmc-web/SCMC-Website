@@ -170,6 +170,32 @@ const singletonFields: Record<string, string[]> = {
   contactPage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','formHeadingEn','formHeadingAr','seoTitleEn','seoTitleAr','seoDescriptionEn','seoDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'],
 }
 
+function revalidatePagePaths() {
+  const paths = [
+    '/',
+    '/en',
+    '/ar',
+    '/about',
+    '/en/about',
+    '/ar/about',
+    '/contact',
+    '/en/contact',
+    '/ar/contact',
+    '/control-room',
+    '/control-room/pages',
+  ]
+  revalidatePath('/control-room', 'layout')
+  for (const target of paths) {
+    revalidatePath(target)
+  }
+}
+
+const pageSectionAllowlist: Record<'homePage' | 'aboutPage' | 'contactPage', readonly string[]> = {
+  homePage: ['statsItems', 'standOutItems', 'faqItems', 'carePillars', 'testimonials', 'offers'],
+  aboutPage: ['highlights', 'accreditations'],
+  contactPage: ['branchDetails'],
+}
+
 export async function saveSingleton(formData: FormData) {
   const id = safeText(formData.get('documentId'), 32)
   const settingsTab = safeText(formData.get('settingsTab'), 24)
@@ -211,7 +237,7 @@ export async function saveSingleton(formData: FormData) {
   }
   const label = ({siteSettings: 'Site Settings', homePage: 'Home Page', aboutPage: 'About Page', contactPage: 'Contact Page'} as Record<string, string>)[id]
   await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'publish', entityType: id === 'siteSettings' ? settingsTab === 'marketing' ? 'marketing' : 'settings' : 'page', entityId: id, entityLabel: label, summary: `Published changes to ${settingsTab === 'marketing' ? 'Marketing & Tracking settings' : label}.`})
-  revalidatePath('/control-room', 'layout')
+  revalidatePagePaths()
   if (id === 'siteSettings') {
     const tab = ['clinic', 'content', 'marketing'].includes(settingsTab) ? settingsTab : 'clinic'
     redirect(`/control-room/settings?tab=${tab}&saved=1`)
@@ -219,15 +245,126 @@ export async function saveSingleton(formData: FormData) {
   redirect(`/control-room/pages?page=${id}&saved=1`)
 }
 
+export async function savePageSectionItem(formData: FormData) {
+  const pageId = safeText(formData.get('pageId'), 32) as 'homePage' | 'aboutPage' | 'contactPage'
+  const field = safeText(formData.get('field'), 48)
+  const itemKey = safeText(formData.get('itemKey'), 96)
+  const allowedFields = pageSectionAllowlist[pageId]
+  if (!allowedFields || !allowedFields.includes(field)) throw new Error('Invalid page section.')
+
+  const actor = await requireControlRoomPermission('pages')
+  const sanity = await requireWriteAccess()
+  const rawClient = sanity.withConfig({perspective: 'raw'})
+  const draftId = `drafts.${pageId}`
+  const [draft, published] = await Promise.all([
+    rawClient.getDocument<Record<string, unknown>>(draftId),
+    rawClient.getDocument<Record<string, unknown>>(pageId),
+  ])
+  const baseDoc = (draft || published || {_id: pageId, _type: pageId}) as Record<string, unknown>
+  const existingItems = Array.isArray(baseDoc[field])
+    ? [...(baseDoc[field] as Array<Record<string, unknown>>)]
+    : []
+
+  const isCreating = !itemKey || itemKey === '__new__'
+  const key = isCreating ? `item-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}` : itemKey
+  const entry: Record<string, unknown> = {_key: key}
+  const existingIndex = isCreating ? -1 : existingItems.findIndex((item) => item?._key === key)
+  if (existingIndex >= 0) Object.assign(entry, existingItems[existingIndex])
+
+  for (const textField of ['labelEn', 'labelAr', 'titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'value', 'imageAltEn', 'imageAltAr']) {
+    if (formData.has(textField)) entry[textField] = safeText(formData.get(textField), textField.includes('description') ? 4000 : 600)
+  }
+  const uploadedImage = await uploadImage(formData, 'image')
+  if (uploadedImage) entry.image = uploadedImage
+
+  if (existingIndex >= 0) existingItems[existingIndex] = entry
+  else existingItems.push(entry)
+
+  if (draft) {
+    const {_id: _draftId, _rev: _draftRev, _createdAt: _draftCreatedAt, _updatedAt: _draftUpdatedAt, ...draftFields} = draft
+    await sanity.transaction()
+      .createOrReplace({...draftFields, [field]: existingItems, _id: pageId, _type: pageId})
+      .delete(draftId)
+      .commit()
+  } else {
+    await sanity.transaction()
+      .createIfNotExists({_id: pageId, _type: pageId})
+      .patch(pageId, (doc) => doc.set({[field]: existingItems}))
+      .commit()
+  }
+
+  const label = String(entry.titleEn || entry.labelEn || field)
+  await recordAuditEvent({
+    actorUsername: actor.username,
+    actorDisplayName: actor.displayName,
+    actorRole: actor.role,
+    action: isCreating ? 'create' : 'publish',
+    entityType: 'page',
+    entityId: `${pageId}.${field}.${key}`,
+    entityLabel: label,
+    summary: `${isCreating ? 'Added' : 'Updated'} item “${label}” in ${pageId}.${field}.`,
+  })
+  revalidatePagePaths()
+  redirect(`/control-room/pages?page=${pageId}&section=${field}&${isCreating ? 'created=1' : 'saved=1'}`)
+}
+
+export async function deletePageSectionItem(formData: FormData) {
+  const pageId = safeText(formData.get('pageId'), 32) as 'homePage' | 'aboutPage' | 'contactPage'
+  const field = safeText(formData.get('field'), 48)
+  const itemKey = safeText(formData.get('itemKey'), 96)
+  const allowedFields = pageSectionAllowlist[pageId]
+  if (!allowedFields || !allowedFields.includes(field) || !itemKey) throw new Error('Invalid page section item.')
+
+  const actor = await requireControlRoomPermission('pages')
+  const sanity = await requireWriteAccess()
+  const rawClient = sanity.withConfig({perspective: 'raw'})
+  const draftId = `drafts.${pageId}`
+  const [draft, published] = await Promise.all([
+    rawClient.getDocument<Record<string, unknown>>(draftId),
+    rawClient.getDocument<Record<string, unknown>>(pageId),
+  ])
+  const baseDoc = draft || published
+  if (!baseDoc || !Array.isArray(baseDoc[field])) throw new Error('Page section item not found.')
+
+  const currentItems = baseDoc[field] as Array<Record<string, unknown>>
+  const target = currentItems.find((item) => item?._key === itemKey)
+  if (!target) throw new Error('Page section item not found.')
+  const nextItems = currentItems.filter((item) => item?._key !== itemKey)
+
+  if (draft) {
+    const {_id: _draftId, _rev: _draftRev, _createdAt: _draftCreatedAt, _updatedAt: _draftUpdatedAt, ...draftFields} = draft
+    await sanity.transaction()
+      .createOrReplace({...draftFields, [field]: nextItems, _id: pageId, _type: pageId})
+      .delete(draftId)
+      .commit()
+  } else {
+    await sanity.patch(pageId).set({[field]: nextItems}).commit()
+  }
+
+  const label = String(target.titleEn || target.labelEn || field)
+  await recordAuditEvent({
+    actorUsername: actor.username,
+    actorDisplayName: actor.displayName,
+    actorRole: actor.role,
+    action: 'delete',
+    entityType: 'page',
+    entityId: `${pageId}.${field}.${itemKey}`,
+    entityLabel: label,
+    summary: `Deleted item “${label}” from ${pageId}.${field}.`,
+  })
+  revalidatePagePaths()
+  redirect(`/control-room/pages?page=${pageId}&section=${field}&deleted=1`)
+}
+
 const catalogFields: Record<string, string[]> = {
   doctor: ['nameEn','nameAr','specialtyEn','specialtyAr','displayOrder','isActive'],
-  service: ['titleEn','titleAr','descriptionEn','descriptionAr','displayOrder','isActive'],
+  service: ['titleEn','titleAr','kickerEn','kickerAr','descriptionEn','descriptionAr','introEn','introAr','nextEn','nextAr','bulletsEn','bulletsAr','displayOrder','isActive'],
   post: ['titleEn','titleAr','excerptEn','categories','categoriesAr','date','isActive'],
 }
 
 const seoObjectFields = ['metaTitleEn','metaTitleAr','metaDescriptionEn','metaDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'] as const
 
-function revalidateCatalogPaths() {
+function revalidateCatalogPaths(extraSlug?: string) {
   const paths = [
     '/control-room',
     '/control-room/doctors',
@@ -244,6 +381,9 @@ function revalidateCatalogPaths() {
     '/en/blog',
     '/ar/blog',
   ]
+  if (extraSlug) {
+    paths.push(`/services/${extraSlug}`, `/en/services/${extraSlug}`, `/ar/services/${extraSlug}`)
+  }
   revalidatePath('/control-room', 'layout')
   for (const target of paths) {
     revalidatePath(target)
@@ -273,6 +413,7 @@ export async function saveCatalogItem(formData: FormData) {
     else if (field === 'date') patch[field] = value ? new Date(value).toISOString() : ''
     else if (field === 'isActive') patch[field] = value === 'true'
     else if (field === 'categories' || field === 'categoriesAr') patch[field] = value.split(',').map((entry) => entry.trim()).filter(Boolean).slice(0, 30)
+    else if (field === 'bulletsEn' || field === 'bulletsAr') patch[field] = value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean).slice(0, 40)
     else patch[field] = value
   }
   if (kind === 'service' || kind === 'post') {
@@ -308,7 +449,18 @@ export async function saveCatalogItem(formData: FormData) {
       doc.slug = {_type: 'slug', current: slugBase}
     } else if (kind === 'service') {
       doc.key = slugBase
+      doc.index = String(Number(doc.displayOrder) || 1).padStart(2, '0')
       doc.titleEn = doc.titleEn || titleValue
+      doc.titleAr = doc.titleAr || ''
+      doc.kickerEn = doc.kickerEn || 'Smile Care Medical Center'
+      doc.kickerAr = doc.kickerAr || ''
+      doc.descriptionEn = doc.descriptionEn || ''
+      doc.descriptionAr = doc.descriptionAr || ''
+      doc.introEn = doc.introEn || doc.descriptionEn || ''
+      doc.introAr = doc.introAr || doc.descriptionAr || ''
+      doc.bulletsEn = Array.isArray(doc.bulletsEn) ? doc.bulletsEn : []
+      doc.bulletsAr = Array.isArray(doc.bulletsAr) ? doc.bulletsAr : []
+      doc.meta = []
       doc.route = `/services/${slugBase}`
       doc.slug = {_type: 'slug', current: slugBase}
     } else {
@@ -318,13 +470,13 @@ export async function saveCatalogItem(formData: FormData) {
     }
     const created = await sanity.create(doc)
     await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'create', entityType, entityId: created._id, entityLabel: titleValue, summary: `Created ${kind === 'post' ? 'article or offer' : kind} “${titleValue}”.`})
-    revalidateCatalogPaths()
+    revalidateCatalogPaths(kind === 'service' ? String(doc.key) : undefined)
     redirect(`/control-room/${path}?created=1`)
   }
   await sanity.patch(id).set(patch).commit()
   const entityLabel = existing.nameEn || existing.titleEn || kind
   await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'publish', entityType, entityId: id.replace(/^drafts\./, ''), entityLabel, summary: `Saved and published ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
-  revalidateCatalogPaths()
+  revalidateCatalogPaths(kind === 'service' ? String(existing.key || '') : undefined)
   redirect(`/control-room/${path}?saved=1`)
 }
 
@@ -336,14 +488,14 @@ export async function deleteCatalogItem(formData: FormData) {
   const sanity = await requireWriteAccess()
   const id = safeText(formData.get('documentId'), 128)
   if (!['doctor', 'service', 'post'].includes(kind) || !id || id.length > 128) throw new Error('Invalid content item.')
-  const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn}', {id, type: kind}, {cache: 'no-store'})
+  const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,key,nameEn,titleEn}', {id, type: kind}, {cache: 'no-store'})
   if (!existing) throw new Error('Content item not found.')
   const entityLabel = existing.nameEn || existing.titleEn || kind
   const publishedId = id.replace(/^drafts\./, '')
   const draftId = `drafts.${publishedId}`
   await sanity.transaction().delete(publishedId).delete(draftId).commit()
   if (actor) await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'delete', entityType: kind === 'post' ? 'article' : kind as 'doctor' | 'service', entityId: publishedId, entityLabel, summary: `Deleted ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
-  revalidateCatalogPaths()
+  revalidateCatalogPaths(kind === 'service' ? String(existing.key || '') : undefined)
   redirect(`/control-room/${kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : 'articles'}?deleted=1`)
 }
 

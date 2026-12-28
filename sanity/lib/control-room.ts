@@ -13,6 +13,9 @@ export type ControlRoomSeo = {
 }
 export type ControlRoomService = {
   _id: string; titleEn?: string; titleAr?: string; descriptionEn?: string; descriptionAr?: string
+  kickerEn?: string; kickerAr?: string; introEn?: string; introAr?: string
+  nextEn?: string; nextAr?: string; bulletsEn?: string[]; bulletsAr?: string[]
+  index?: string; route?: string
   image?: string; displayOrder?: number; slug?: string; key?: string; isActive?: boolean
   seo?: ControlRoomSeo
 }
@@ -77,7 +80,7 @@ export async function getControlRoomDoctors(): Promise<ControlRoomDoctor[]> {
 }
 
 export async function getControlRoomServices(): Promise<ControlRoomService[]> {
-  try { return await liveFetch('*[_type == "service"] | order(displayOrder asc, titleEn asc) {_id,titleEn,titleAr,descriptionEn,descriptionAr,displayOrder,key,isActive,seo,"slug":slug.current,"image":image.asset->url}') }
+  try { return await liveFetch('*[_type == "service"] | order(displayOrder asc, titleEn asc) {_id,index,route,titleEn,titleAr,kickerEn,kickerAr,descriptionEn,descriptionAr,introEn,introAr,nextEn,nextAr,bulletsEn,bulletsAr,displayOrder,key,isActive,seo,"slug":slug.current,"image":image.asset->url}') }
   catch { return [] }
 }
 

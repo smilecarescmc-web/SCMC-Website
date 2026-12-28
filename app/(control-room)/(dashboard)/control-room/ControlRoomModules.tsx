@@ -188,6 +188,8 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
             item.isActive === false ? '0' : '1',
             item.nameEn || item.titleEn || '',
             item.nameAr || item.titleAr || '',
+            item.descriptionEn || '',
+            item.descriptionAr || '',
           ].join(':'),
         )
         .join('|'),
@@ -218,12 +220,16 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   }, [active, isBusy, confirmingDelete])
   const labels = catalogLabels[kind]
   const filtered = useMemo(() => items.filter((item) => `${item[labels.title as keyof CatalogItem] || ''} ${item[labels.titleAr as keyof CatalogItem] || ''} ${item[labels.detail as keyof CatalogItem] || ''}`.toLowerCase().includes(search.toLowerCase())), [items, labels, search])
-  const names = kind === 'doctor' ? ['nameEn', 'nameAr', 'specialtyEn', 'specialtyAr', 'displayOrder', 'isActive'] : kind === 'service' ? ['titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'displayOrder', 'isActive'] : ['titleEn', 'titleAr', 'excerptEn', 'categories', 'categoriesAr', 'date', 'isActive']
-  const fieldTitle: Record<string, string> = {nameEn: 'Doctor name · English', nameAr: 'اسم الطبيب · العربية', specialtyEn: 'Specialty · English', specialtyAr: 'التخصص · العربية', titleEn: 'Title · English', titleAr: 'العنوان · العربية', descriptionEn: 'Description · English', descriptionAr: 'الوصف · العربية', displayOrder: 'Display order', excerptEn: 'Excerpt · English', categories: 'Categories · English, comma separated', categoriesAr: 'التصنيفات · العربية، مفصولة بفواصل', date: 'Publish date', isActive: 'Publication status'}
+  const names = kind === 'doctor' ? ['nameEn', 'nameAr', 'specialtyEn', 'specialtyAr', 'displayOrder', 'isActive'] : kind === 'service' ? ['titleEn', 'titleAr', 'kickerEn', 'kickerAr', 'descriptionEn', 'descriptionAr', 'introEn', 'introAr', 'bulletsEn', 'bulletsAr', 'displayOrder', 'isActive'] : ['titleEn', 'titleAr', 'excerptEn', 'categories', 'categoriesAr', 'date', 'isActive']
+  const fieldTitle: Record<string, string> = {nameEn: 'Doctor name · English', nameAr: 'اسم الطبيب · العربية', specialtyEn: 'Specialty · English', specialtyAr: 'التخصص · العربية', titleEn: 'Title · English', titleAr: 'العنوان · العربية', kickerEn: 'Kicker · English', kickerAr: 'العنوان التمهيدي · العربية', descriptionEn: 'Description · English', descriptionAr: 'الوصف · العربية', introEn: 'Care approach intro · English', introAr: 'مقدمة نهج الرعاية · العربية', bulletsEn: 'Sub-services (one per line) · EN', bulletsAr: 'الخدمات الفرعية (سطر لكل خدمة) · AR', displayOrder: 'Display order', excerptEn: 'Excerpt · English', categories: 'Categories · English, comma separated', categoriesAr: 'التصنيفات · العربية، مفصولة بفواصل', date: 'Publish date', isActive: 'Publication status'}
   const fieldPlaceholder: Record<string, string> = {
     nameEn: 'Dr. Full Name', nameAr: 'اسم الطبيب بالعربي', specialtyEn: 'e.g. General Dentist', specialtyAr: 'اكتب التخصص بالعربية...',
     titleEn: kind === 'service' ? 'Service title in English' : 'Enter English article title...', titleAr: kind === 'service' ? 'اسم الخدمة بالعربية' : 'اكتب عنوان المقال بالعربية...',
-    descriptionEn: 'Enter an English service description...', descriptionAr: 'اكتب وصف الخدمة بالعربية...', excerptEn: 'Enter a short English summary...',
+    kickerEn: 'e.g. Dentistry · Restorative · Aesthetic', kickerAr: 'مثال: طب الأسنان · الترميم · التجميل',
+    descriptionEn: 'Enter an English service description...', descriptionAr: 'اكتب وصف الخدمة بالعربية...',
+    introEn: 'Enter a short care approach introduction...', introAr: 'اكتب مقدمة قصيرة لنهج الرعاية...',
+    bulletsEn: 'One treatment per line...', bulletsAr: 'علاج واحد في كل سطر...',
+    excerptEn: 'Enter a short English summary...',
     categories: 'e.g. DENTAL, DERMATOLOGY', categoriesAr: 'مثال: طب الأسنان، الجلدية', displayOrder: 'e.g. 1',
   }
   const isCreating = active?._id === '__new__'
@@ -263,7 +269,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   }
   const valueOf = (item: CatalogItem, name: string) => {
     const value = item[name as keyof CatalogItem]
-    if (Array.isArray(value)) return value.join(', ')
+    if (Array.isArray(value)) return value.join(name === 'bulletsEn' || name === 'bulletsAr' ? '\n' : ', ')
     if (name === 'date' && typeof value === 'string') return new Date(value).toISOString().slice(0, 16)
     if (name === 'isActive') return value === false ? 'false' : 'true'
     return value == null ? '' : String(value)
@@ -293,7 +299,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
           <form key={active._id} action={saveCatalogItem} className={styles.drawerForm}>
             <div className={styles.drawerBody}>
               <input type="hidden" name="kind" value={kind} /><input type="hidden" name="documentId" value={active._id} />
-              {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={4} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
+              {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'introEn' || name === 'introAr' || name === 'bulletsEn' || name === 'bulletsAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={name.startsWith('bullets') ? 4 : 3} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
               {(kind === 'service' || kind === 'post') && (() => {
                 const dept = kind === 'service' ? getDepartment(String(active.key || active.slug || '')) : undefined
                 const secondaryEnVal = Array.isArray(active.seo?.secondaryKeywordsEn) ? active.seo.secondaryKeywordsEn.join(', ') : String(active.seo?.secondaryKeywordsEn || '')
@@ -431,6 +437,15 @@ function SingletonField({field, value, disabled}: {field: FieldSpec; value: unkn
   return <label className={`${styles.field} ${field.image ? styles.fullField : ''}`}><span>{field.label}</span>{field.image ? <><input type="file" name={field.name} accept="image/jpeg,image/png,image/webp,image/avif" disabled={disabled} /><small>Current image remains in place unless a replacement is selected.</small></> : field.multiline ? <textarea name={field.name} defaultValue={initial} placeholder={placeholder} rows={4} dir={field.name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={disabled} /> : <input name={field.name} defaultValue={initial} placeholder={placeholder} dir={field.name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={disabled} />}</label>
 }
 
+function SingletonSubmitButton({disabled}: {disabled: boolean}) {
+  const {pending} = useFormStatus()
+  return (
+    <button type="submit" className={styles.primaryButton} disabled={disabled || pending}>
+      {pending ? 'Saving...' : 'Save & Publish'}
+    </button>
+  )
+}
+
 export function SingletonEditor({id, document, canEdit, saved = false}: {id: 'homePage' | 'aboutPage' | 'contactPage'; document: Record<string, unknown> | null; canEdit: boolean; saved?: boolean}) {
   const values = document || {_id: id, _type: id}
   const seoEnFields: FieldSpec[] = [
@@ -459,7 +474,7 @@ export function SingletonEditor({id, document, canEdit, saved = false}: {id: 'ho
         <fieldset className={`${styles.languageFieldset} ${styles.rtlFieldset}`}><legend><span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية <small>Right to left</small></legend>{fields.ar.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</fieldset>
       </div>
       <div className={styles.mediaFields}>{fields.extra.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
-      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save &amp; Publish</button></div>
+      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
     </form>
   </>
 }
@@ -552,7 +567,7 @@ export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false
     <div className={styles.tabList} role="tablist" aria-label="Site settings sections">{tabs.map((item) => <a role="tab" aria-selected={selected === item.id} className={`${styles.tab} ${selected === item.id ? styles.tabSelected : ''}`} key={item.id} href={`/control-room/settings?tab=${item.id}`}>{item.label}</a>)}</div>
     {selected === 'users' && isOwner ? <TeamUsersPanel users={users} currentUserId={currentUserId} canEdit={canEdit} permissionsSaved={permissionsSaved} /> : selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
       <div className={styles.settingsFieldGrid}>{settingsFields[selected].map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
-      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save &amp; Publish</button></div>
+      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
     </form>}
   </>
 }
