@@ -3,7 +3,7 @@
 import {useActionState, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction} from 'react'
 import {AnimatePresence, motion} from 'framer-motion'
 import {Activity, ArrowRight, BadgeCheck, CalendarCheck2, Check, FileText, ImagePlus, Search, ShieldCheck, Stethoscope, X} from 'lucide-react'
-import {createCatalogItem, createControlRoomUser, deleteCatalogItem, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking, updateControlRoomUserPermissions} from './actions'
+import {createControlRoomUser, deleteCatalogItem, saveCatalogItem, saveSingleton, toggleControlRoomUser, updateBooking, updateControlRoomUserPermissions} from './actions'
 import type {ControlRoomArticle, ControlRoomBooking, ControlRoomDoctor, ControlRoomService} from '@/sanity/lib/control-room'
 import styles from './control-room.module.css'
 import type {ControlRoomRole} from '@/sanity/lib/control-room-auth'
@@ -83,6 +83,21 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
     descriptionEn: 'Enter an English service description...', descriptionAr: 'اكتب وصف الخدمة بالعربية...', excerptEn: 'Enter a short English summary...',
     categories: 'e.g. DENTAL, DERMATOLOGY', categoriesAr: 'مثال: طب الأسنان، الجلدية', displayOrder: 'e.g. 1',
   }
+  const isCreating = active?._id === '__new__'
+  const kindLabel = kind === 'doctor' ? 'Doctor' : kind === 'service' ? 'Service' : 'Article'
+  const openCreateModal = () => {
+    setSeoLang('en')
+    setActive({
+      _id: '__new__',
+      isActive: true,
+      displayOrder: items.length + 1,
+      ...(kind === 'post' ? {date: new Date().toISOString()} : {}),
+    } as CatalogItem)
+  }
+  const openEditModal = (item: CatalogItem) => {
+    setSeoLang('en')
+    setActive(item)
+  }
   const valueOf = (item: CatalogItem, name: string) => {
     const value = item[name as keyof CatalogItem]
     if (Array.isArray(value)) return value.join(', ')
@@ -93,7 +108,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   return <>
     <div className={styles.catalogToolbar}>
       <label className={styles.searchBox}><Search size={17} /><input aria-label={`Search ${kind === 'post' ? 'articles and offers' : kind + 's'}`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or title" /></label>
-      <form id="new" action={createCatalogItem}><input type="hidden" name="kind" value={kind} /><button className={styles.primaryButton} type="submit" disabled={!canEdit}>+ New {kind === 'doctor' ? 'Doctor' : kind === 'service' ? 'Service' : 'Article'}</button></form>
+      <button id="new" className={styles.primaryButton} type="button" onClick={openCreateModal} disabled={!canEdit}>+ New {kindLabel}</button>
     </div>
     {filtered.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}><Search size={21} /></span><h2>{items.length ? 'No matching content' : 'Nothing here yet'}</h2><p>{items.length ? 'Try another search term.' : `Sanity has no ${kind === 'post' ? 'articles' : kind + 's'} to show. Create the first item when editing is enabled.`}</p></div> :
       <div className={styles.catalogGrid}>{filtered.map((item, index) => {
@@ -102,7 +117,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
         const detailRaw = item[labels.detail as keyof CatalogItem]
         const detail = Array.isArray(detailRaw) ? detailRaw[0] : String(detailRaw || '')
         const image = String(item[labels.image as keyof CatalogItem] || '')
-        return <motion.button type="button" key={item._id} className={styles.catalogCard} onClick={() => setActive(item)} initial={{opacity: 0, y: 12}} animate={{opacity: 1, y: 0}} transition={{duration: .2, delay: Math.min(index * .025, .2)}} whileHover={{y: -3}}>
+        return <motion.button type="button" key={item._id} className={styles.catalogCard} onClick={() => openEditModal(item)} initial={{opacity: 0, y: 12}} animate={{opacity: 1, y: 0}} transition={{duration: .2, delay: Math.min(index * .025, .2)}} whileHover={{y: -3}}>
           {image ? <img className={styles.catalogImage} src={image} alt={title} loading="lazy" /> : <div className={styles.imagePlaceholder}><ImagePlus size={24} /><span>{labels.fallback}</span></div>}
           <span className={styles.catalogContent}><span className={styles.catalogTitleRow}><strong>{entityText(title)}</strong><span className={styles.orderBadge}>#{item.displayOrder ?? index + 1}</span></span>{titleAr && <span className={styles.arabicTitle} dir="rtl">{entityText(titleAr)}</span>}<span className={styles.catalogDetail}>{entityText(detail)}</span>{kind === 'post' && item.date && <span className={styles.dateLabel}>{new Date(item.date).toLocaleDateString('en-GB')}</span>}</span>
         </motion.button>
@@ -110,8 +125,8 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
     <AnimatePresence>
       {active && <motion.div className={styles.drawerBackdrop} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} onMouseDown={(event) => {if (event.target === event.currentTarget) setActive(null)}}>
         <motion.div className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="catalog-drawer-title" initial={{scale: .96, y: 12, opacity: 0}} animate={{scale: 1, y: 0, opacity: 1}} exit={{scale: .96, y: 12, opacity: 0}} transition={{duration: .18}}>
-          <div className={styles.drawerHeader}><div><span className={styles.eyebrow}>{canEdit ? 'CONTENT EDITOR' : 'CONTENT PREVIEW'}</span><h2 id="catalog-drawer-title">{String(active[labels.title as keyof CatalogItem] || 'Content item')}</h2></div><button type="button" className={styles.iconButton} onClick={() => setActive(null)} aria-label="Close editor"><X size={18} /></button></div>
-          <form action={saveCatalogItem} className={styles.drawerForm}>
+          <div className={styles.drawerHeader}><div><span className={styles.eyebrow}>{isCreating ? `NEW ${kindLabel.toUpperCase()}` : canEdit ? 'CONTENT EDITOR' : 'CONTENT PREVIEW'}</span><h2 id="catalog-drawer-title">{isCreating ? `Add New ${kindLabel}` : String(active[labels.title as keyof CatalogItem] || 'Content item')}</h2></div><button type="button" className={styles.iconButton} onClick={() => setActive(null)} aria-label="Close editor"><X size={18} /></button></div>
+          <form key={active._id} action={saveCatalogItem} className={styles.drawerForm}>
             <div className={styles.drawerBody}>
               <input type="hidden" name="kind" value={kind} /><input type="hidden" name="documentId" value={active._id} />
               {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={4} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
@@ -159,7 +174,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
               <label className={`${styles.field} ${styles.fullField}`}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
               <p className={styles.helpText}>Images are uploaded securely to Sanity. Existing images remain unchanged when no replacement is selected.</p>
             </div>
-            <div className={styles.drawerFooter}><button type="button" className={styles.secondaryButton} onClick={() => setActive(null)}>Close</button><div className={styles.drawerActions}>{canEdit && <button className={styles.deleteButton} type="submit" formAction={deleteCatalogItem} formNoValidate onClick={(event) => {if (!window.confirm(`Delete this ${kind === 'post' ? 'article or offer' : kind}? This cannot be undone.`)) event.preventDefault()}}>Delete</button>}<button className={styles.primaryButton} type="submit" disabled={!canEdit}>Save changes</button></div></div>
+            <div className={styles.drawerFooter}><button type="button" className={styles.secondaryButton} onClick={() => setActive(null)}>Close</button><div className={styles.drawerActions}>{canEdit && !isCreating && <button className={styles.deleteButton} type="submit" formAction={deleteCatalogItem} formNoValidate onClick={(event) => {if (!window.confirm(`Delete this ${kind === 'post' ? 'article or offer' : kind}? This cannot be undone.`)) event.preventDefault()}}>Delete</button>}<button className={styles.primaryButton} type="submit" disabled={!canEdit}>{isCreating ? `Create ${kindLabel}` : 'Save changes'}</button></div></div>
           </form>
         </motion.div>
       </motion.div>}

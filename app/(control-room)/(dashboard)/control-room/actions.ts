@@ -237,8 +237,11 @@ export async function saveCatalogItem(formData: FormData) {
   const allowed = catalogFields[kind]
   if (!allowed || !id || id.length > 128) throw new Error('Invalid content item.')
   const expectedType = kind === 'post' ? 'post' : kind
-  const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn,seo}', {id, type: expectedType}, {cache: 'no-store'})
-  if (!existing) throw new Error('Content item not found.')
+  const isCreating = id === '__new__'
+  const existing = isCreating
+    ? null
+    : await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn,seo}', {id, type: expectedType}, {cache: 'no-store'})
+  if (!isCreating && !existing) throw new Error('Content item not found.')
   const patch: Record<string, unknown> = {}
   for (const field of allowed) {
     if (!formData.has(field)) continue
@@ -257,7 +260,7 @@ export async function saveCatalogItem(formData: FormData) {
       seoUpdates[seoField] = safeText(formData.get(formKey), seoField.includes('Description') || seoField.includes('secondaryKeywords') ? 1000 : 500)
     }
     if (Object.keys(seoUpdates).length > 0) {
-      patch.seo = {...(existing.seo && typeof existing.seo === 'object' ? existing.seo : {}), ...seoUpdates}
+      patch.seo = {...(existing?.seo && typeof existing.seo === 'object' ? existing.seo : {}), ...seoUpdates}
     }
   }
   if (kind === 'doctor' || kind === 'service' || kind === 'post') {
@@ -265,12 +268,40 @@ export async function saveCatalogItem(formData: FormData) {
     const image = await uploadImage(formData, fileField)
     if (image) patch[fileField] = image
   }
-  await sanity.patch(id).set(patch).commit()
   const entityType = kind === 'post' ? 'article' : kind as 'doctor' | 'service'
+  const path = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : 'articles'
+  if (isCreating) {
+    const fallbackTitle = kind === 'doctor' ? 'New Doctor' : kind === 'service' ? 'New Service' : 'New Article'
+    const titleValue = String(patch.nameEn || patch.titleEn || fallbackTitle).trim() || fallbackTitle
+    const slugBase = slugify(`${titleValue}-${Date.now()}`)
+    const doc: {_type: string; [key: string]: unknown} = {
+      _type: expectedType,
+      isActive: true,
+      displayOrder: 100,
+      ...patch,
+    }
+    if (kind === 'doctor') {
+      doc.nameEn = doc.nameEn || titleValue
+      doc.slug = {_type: 'slug', current: slugBase}
+    } else if (kind === 'service') {
+      doc.key = slugBase
+      doc.titleEn = doc.titleEn || titleValue
+      doc.route = `/services/${slugBase}`
+      doc.slug = {_type: 'slug', current: slugBase}
+    } else {
+      doc.titleEn = doc.titleEn || titleValue
+      doc.date = doc.date || new Date().toISOString()
+      doc.slug = {_type: 'slug', current: slugBase}
+    }
+    const created = await sanity.create(doc)
+    await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'create', entityType, entityId: created._id, entityLabel: titleValue, summary: `Created ${kind === 'post' ? 'article or offer' : kind} “${titleValue}”.`})
+    revalidatePath('/control-room', 'layout')
+    redirect(`/control-room/${path}?created=1`)
+  }
+  await sanity.patch(id).set(patch).commit()
   const entityLabel = existing.nameEn || existing.titleEn || kind
   await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'publish', entityType, entityId: id.replace(/^drafts\./, ''), entityLabel, summary: `Saved and published ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
   revalidatePath('/control-room', 'layout')
-  const path = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : 'articles'
   redirect(`/control-room/${path}?saved=1`)
 }
 
