@@ -254,7 +254,7 @@ export async function saveCatalogItem(formData: FormData) {
     for (const seoField of seoObjectFields) {
       const formKey = `seo.${seoField}`
       if (!formData.has(formKey)) continue
-      seoUpdates[seoField] = safeText(formData.get(formKey), seoField.includes('Description') ? 1000 : 500)
+      seoUpdates[seoField] = safeText(formData.get(formKey), seoField.includes('Description') || seoField.includes('secondaryKeywords') ? 1000 : 500)
     }
     if (Object.keys(seoUpdates).length > 0) {
       patch.seo = {...(existing.seo && typeof existing.seo === 'object' ? existing.seo : {}), ...seoUpdates}

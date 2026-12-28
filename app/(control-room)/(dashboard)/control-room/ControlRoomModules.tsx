@@ -8,6 +8,7 @@ import type {ControlRoomArticle, ControlRoomBooking, ControlRoomDoctor, ControlR
 import styles from './control-room.module.css'
 import type {ControlRoomRole} from '@/sanity/lib/control-room-auth'
 import {ALL_PERMISSIONS, DEFAULT_ROLE_PERMISSIONS, type ControlRoomPermissionKey} from '@/sanity/lib/control-room-permissions'
+import {getDepartment} from '@/lib/departments'
 
 const formatCount = (value: number) => new Intl.NumberFormat('en').format(value)
 
@@ -103,17 +104,31 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
           <form action={saveCatalogItem} className={styles.drawerForm}>
             <input type="hidden" name="kind" value={kind} /><input type="hidden" name="documentId" value={active._id} />
             {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={4} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
-            {(kind === 'service' || kind === 'post') && <fieldset className={styles.seoFieldset}>
-              <legend><span className={styles.eyebrow}>SEO &amp; BILINGUAL KEYWORDS</span><small>Updates live page metadata</small></legend>
-              <label className={styles.field}><span>SEO Title (EN)</span><input name="seo.metaTitleEn" defaultValue={String(active.seo?.metaTitleEn || '')} placeholder="e.g. Dental Clinic in Ras Al Khaimah | Smile Care" maxLength={120} disabled={!canEdit} /></label>
-              <label className={styles.field}><span>SEO Title (AR)</span><input name="seo.metaTitleAr" defaultValue={String(active.seo?.metaTitleAr || '')} placeholder="مثال: عيادة أسنان في رأس الخيمة | سمايل كير" dir="rtl" maxLength={120} disabled={!canEdit} /></label>
-              <label className={styles.field}><span>Meta Description (EN)</span><textarea name="seo.metaDescriptionEn" defaultValue={String(active.seo?.metaDescriptionEn || '')} placeholder="130–160 characters summarizing the page for Google..." rows={2} maxLength={400} disabled={!canEdit} /></label>
-              <label className={styles.field}><span>Meta Description (AR)</span><textarea name="seo.metaDescriptionAr" defaultValue={String(active.seo?.metaDescriptionAr || '')} placeholder="وصف مختصر يظهر في نتائج البحث..." rows={2} dir="rtl" maxLength={400} disabled={!canEdit} /></label>
-              <label className={styles.field}><span>Primary Keyword (EN)</span><input name="seo.primaryKeywordEn" defaultValue={String(active.seo?.primaryKeywordEn || '')} placeholder="e.g. dental clinic in Ras Al Khaimah" maxLength={160} disabled={!canEdit} /></label>
-              <label className={styles.field}><span>Primary Keyword (AR)</span><input name="seo.primaryKeywordAr" defaultValue={String(active.seo?.primaryKeywordAr || '')} placeholder="مثال: عيادة أسنان في رأس الخيمة" dir="rtl" maxLength={160} disabled={!canEdit} /></label>
-              <label className={styles.field}><span>Secondary Keywords (EN)</span><input name="seo.secondaryKeywordsEn" defaultValue={Array.isArray(active.seo?.secondaryKeywordsEn) ? active.seo.secondaryKeywordsEn.join(', ') : String(active.seo?.secondaryKeywordsEn || '')} placeholder="Comma-separated keywords..." maxLength={400} disabled={!canEdit} /></label>
-              <label className={styles.field}><span>Secondary Keywords (AR)</span><input name="seo.secondaryKeywordsAr" defaultValue={Array.isArray(active.seo?.secondaryKeywordsAr) ? active.seo.secondaryKeywordsAr.join(', ') : String(active.seo?.secondaryKeywordsAr || '')} placeholder="كلمات مفتاحية مفصولة بفواصل..." dir="rtl" maxLength={400} disabled={!canEdit} /></label>
-            </fieldset>}
+            {(kind === 'service' || kind === 'post') && (() => {
+              const dept = kind === 'service' ? getDepartment(String(active.key || active.slug || '')) : undefined
+              const secondaryEnVal = Array.isArray(active.seo?.secondaryKeywordsEn) ? active.seo.secondaryKeywordsEn.join(', ') : String(active.seo?.secondaryKeywordsEn || '')
+              const secondaryArVal = Array.isArray(active.seo?.secondaryKeywordsAr) ? active.seo.secondaryKeywordsAr.join(', ') : String(active.seo?.secondaryKeywordsAr || '')
+              return <fieldset className={styles.seoFieldset}>
+                <legend><span className={styles.eyebrow}>SEO &amp; BILINGUAL KEYWORDS</span><small>Updates live /en &amp; /ar metadata</small></legend>
+                <p className={styles.seoFieldHint}>Separate secondary keywords with commas (5–8 local Ras Al Khaimah search terms per language). Empty fields safely fall back to the built-in bilingual defaults.</p>
+                <div className={styles.seoLangGrid}>
+                  <div className={styles.seoLangCol}>
+                    <div className={styles.seoLangHead}><span className={styles.languageBadge}>EN</span><strong>English SEO</strong><small>LTR</small></div>
+                    <label className={styles.field}><span>SEO Title (EN)</span><input name="seo.metaTitleEn" defaultValue={String(active.seo?.metaTitleEn || '')} placeholder="e.g. Dental Clinic in Ras Al Khaimah | Smile Care" maxLength={120} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>Meta Description (EN)</span><textarea name="seo.metaDescriptionEn" defaultValue={String(active.seo?.metaDescriptionEn || '')} placeholder="130–160 characters summarizing the page for Google..." rows={2} maxLength={400} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>Primary Keyword (EN)</span><input name="seo.primaryKeywordEn" defaultValue={String(active.seo?.primaryKeywordEn || '')} placeholder={dept ? `Default: ${dept.primaryKeyword.en}` : 'e.g. dental clinic in Ras Al Khaimah'} maxLength={160} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>Secondary Keywords (EN)</span><textarea name="seo.secondaryKeywordsEn" defaultValue={secondaryEnVal} placeholder={dept ? `Default: ${dept.secondaryKeywords.en.slice(0, 4).join(', ')}...` : 'Comma-separated EN keywords (5–8 terms)...'} rows={2} maxLength={600} disabled={!canEdit} /><small className={styles.inlineHint}>Comma-separated tags, e.g. dentist RAK, teeth whitening RAK</small></label>
+                  </div>
+                  <div className={`${styles.seoLangCol} ${styles.seoLangColRtl}`} dir="rtl">
+                    <div className={styles.seoLangHead}><span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span><strong>تحسين محركات البحث بالعربية</strong><small>RTL</small></div>
+                    <label className={styles.field}><span>عنوان SEO (AR)</span><input name="seo.metaTitleAr" defaultValue={String(active.seo?.metaTitleAr || '')} placeholder="مثال: عيادة أسنان في رأس الخيمة | سمايل كير" dir="rtl" maxLength={120} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>وصف ميتا (AR)</span><textarea name="seo.metaDescriptionAr" defaultValue={String(active.seo?.metaDescriptionAr || '')} placeholder="وصف مختصر يظهر في نتائج البحث (130–160 حرفاً)..." rows={2} dir="rtl" maxLength={400} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>الكلمة المفتاحية الرئيسية (AR)</span><input name="seo.primaryKeywordAr" defaultValue={String(active.seo?.primaryKeywordAr || '')} placeholder={dept ? `الافتراضي: ${dept.primaryKeyword.ar}` : 'مثال: عيادة أسنان في رأس الخيمة'} dir="rtl" maxLength={160} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>كلمات مفتاحية ثانوية (AR)</span><textarea name="seo.secondaryKeywordsAr" defaultValue={secondaryArVal} placeholder={dept ? `الافتراضي: ${dept.secondaryKeywords.ar.slice(0, 4).join('، ')}...` : 'كلمات مفتاحية مفصولة بفواصل (5–8 عبارات)...'} rows={2} dir="rtl" maxLength={600} disabled={!canEdit} /><small className={styles.inlineHint}>افصل بين الكلمات بفاصلة ( , ) مثل: طبيب أسنان رأس الخيمة, تبييض الأسنان</small></label>
+                  </div>
+                </div>
+              </fieldset>
+            })()}
             <label className={styles.field}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
             <p className={styles.helpText}>Images are uploaded securely to Sanity. Existing images remain unchanged when no replacement is selected.</p>
             <div className={styles.drawerFooter}><button type="button" className={styles.secondaryButton} onClick={() => setActive(null)}>Close</button><div className={styles.drawerActions}>{canEdit && <button className={styles.deleteButton} type="submit" formAction={deleteCatalogItem} formNoValidate onClick={(event) => {if (!window.confirm(`Delete this ${kind === 'post' ? 'article or offer' : kind}? This cannot be undone.`)) event.preventDefault()}}>Delete</button>}<button className={styles.primaryButton} type="submit" disabled={!canEdit}>Save changes</button></div></div>
@@ -124,19 +139,70 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   </>
 }
 
-const bookingStatuses = ['All', 'New', 'Contacted', 'Confirmed', 'Completed'] as const
+const bookingStatuses = ['All', 'New', 'Contacted', 'Confirmed', 'Completed', 'Cancelled'] as const
 
 export function BookingsWorkspace({bookings, canEdit, filter = 'All'}: {bookings: ControlRoomBooking[]; canEdit: boolean; filter?: string}) {
-  const filtered = filter === 'All' ? bookings : bookings.filter((booking) => (booking.status || 'New') === filter)
+  const [search, setSearch] = useState('')
+  const [localeFilter, setLocaleFilter] = useState<'all' | 'en' | 'ar'>('all')
+  const byStatus = useMemo(() => filter === 'All' ? bookings : bookings.filter((booking) => (booking.status || 'New') === filter), [bookings, filter])
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return byStatus.filter((booking) => {
+      const bookingLocale = (booking.locale || '').toLowerCase()
+      if (localeFilter !== 'all' && bookingLocale !== localeFilter) return false
+      if (!query) return true
+      const haystack = [
+        booking.patientName,
+        booking.phoneNumber,
+        booking.departmentOrService,
+        booking.preferredDoctor,
+        booking.referenceId,
+        booking.locale,
+      ].filter(Boolean).join(' ').toLowerCase()
+      return haystack.includes(query)
+    })
+  }, [byStatus, search, localeFilter])
+  const hasActiveFilter = Boolean(search.trim()) || localeFilter !== 'all'
   return <>
     <div className={styles.filterPills}>{bookingStatuses.map((status) => <a className={`${styles.filterPill} ${filter === status ? styles.filterSelected : ''}`} key={status} href={status === 'All' ? '/control-room/bookings' : `/control-room/bookings?status=${status}`} aria-current={filter === status ? 'page' : undefined}>{status}<span>{status === 'All' ? bookings.length : bookings.filter((item) => (item.status || 'New') === status).length}</span></a>)}</div>
-    {filtered.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}><CalendarCheck2 size={22} /></span><h2>{bookings.length ? `No ${filter.toLowerCase()} bookings` : 'Your booking pipeline is clear'}</h2><p>{bookings.length ? 'There are no appointments in this status right now.' : 'New patient appointment requests will appear here as soon as they are received.'}</p></div> :
-      <div className={styles.bookingList}>{filtered.map((booking) => <article key={booking._id} className={styles.bookingCard}>
-        <div className={styles.patientIdentity}><span className={styles.patientAvatar}>{(booking.patientName || 'P').trim().slice(0, 1).toUpperCase()}</span><div><strong>{booking.patientName || 'Patient'}</strong><span>{booking.referenceId || 'Booking request'}</span></div></div>
-        <div className={styles.bookingDetails}><span>{booking.phoneNumber || 'No phone provided'}</span><strong>{booking.departmentOrService || 'Appointment inquiry'}</strong><span>{booking.preferredDoctor ? `Dr. ${booking.preferredDoctor}` : booking.preferredContactMethod || 'Contact preference unavailable'}</span></div>
-        <div className={styles.bookingDate}><span>{booking.submittedAt ? new Date(booking.submittedAt).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}) : 'Date unavailable'}</span>{booking.preferredDateTime && <small>Requested {new Date(booking.preferredDateTime).toLocaleDateString('en-GB')}</small>}</div>
-        <form action={updateBooking} className={styles.bookingUpdate}><input type="hidden" name="documentId" value={booking._id} /><label className={styles.srOnly} htmlFor={`booking-status-${booking._id}`}>Booking status for {booking.patientName}</label><select id={`booking-status-${booking._id}`} name="status" defaultValue={booking.status || 'New'} disabled={!canEdit}>{['New','Contacted','Confirmed','Completed','Cancelled'].map((value) => <option key={value}>{value}</option>)}</select><label className={styles.srOnly} htmlFor={`booking-notes-${booking._id}`}>Staff notes</label><textarea id={`booking-notes-${booking._id}`} name="staffNotes" defaultValue={booking.staffNotes || ''} placeholder="Staff notes" disabled={!canEdit} /><button type="submit" disabled={!canEdit} aria-label={`Update ${booking.patientName} booking`}><Check size={15} />Update</button></form>
-      </article>)}</div>}
+    <div className={styles.bookingToolbar}>
+      <label className={styles.searchBox}>
+        <Search size={17} />
+        <input
+          aria-label="Search bookings by patient name, phone, service, or locale"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search name, phone, service, reference, or EN/AR..."
+        />
+      </label>
+      <div className={styles.seoToggle} role="group" aria-label="Filter bookings by language">
+        {([
+          ['all', 'All'],
+          ['en', 'EN'],
+          ['ar', 'AR'],
+        ] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={`${styles.seoToggleBtn} ${localeFilter === value ? styles.seoToggleActive : ''}`}
+            aria-pressed={localeFilter === value}
+            onClick={() => setLocaleFilter(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+    {filtered.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}><CalendarCheck2 size={22} /></span><h2>{hasActiveFilter ? 'No matching bookings' : bookings.length ? `No ${filter.toLowerCase()} bookings` : 'Your booking pipeline is clear'}</h2><p>{hasActiveFilter ? 'Try clearing the search query or switching the language filter.' : bookings.length ? 'There are no appointments in this status right now.' : 'New patient appointment requests will appear here as soon as they are received.'}</p></div> :
+      <div className={styles.bookingList}>{filtered.map((booking) => {
+        const localeLabel = booking.locale === 'ar' ? 'AR' : booking.locale === 'en' ? 'EN' : ''
+        return <article key={booking._id} className={styles.bookingCard}>
+          <div className={styles.patientIdentity}><span className={styles.patientAvatar}>{(booking.patientName || 'P').trim().slice(0, 1).toUpperCase()}</span><div><strong>{booking.patientName || 'Patient'}</strong><span className={styles.bookingMetaLine}>{booking.referenceId || 'Booking request'}{localeLabel && <em className={`${styles.bookingLocaleBadge} ${localeLabel === 'AR' ? styles.bookingLocaleAr : ''}`}>{localeLabel}</em>}</span></div></div>
+          <div className={styles.bookingDetails}><span>{booking.phoneNumber || 'No phone provided'}</span><strong>{booking.departmentOrService || 'Appointment inquiry'}</strong><span>{booking.preferredDoctor ? `Dr. ${booking.preferredDoctor}` : booking.preferredContactMethod || 'Contact preference unavailable'}</span></div>
+          <div className={styles.bookingDate}><span>{booking.submittedAt ? new Date(booking.submittedAt).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}) : 'Date unavailable'}</span>{booking.preferredDateTime && <small>Requested {new Date(booking.preferredDateTime).toLocaleDateString('en-GB')}</small>}</div>
+          <form action={updateBooking} className={styles.bookingUpdate}><input type="hidden" name="documentId" value={booking._id} /><label className={styles.srOnly} htmlFor={`booking-status-${booking._id}`}>Booking status for {booking.patientName}</label><select id={`booking-status-${booking._id}`} name="status" defaultValue={booking.status || 'New'} disabled={!canEdit}>{['New','Contacted','Confirmed','Completed','Cancelled'].map((value) => <option key={value}>{value}</option>)}</select><label className={styles.srOnly} htmlFor={`booking-notes-${booking._id}`}>Staff notes</label><textarea id={`booking-notes-${booking._id}`} name="staffNotes" defaultValue={booking.staffNotes || ''} placeholder="Staff notes" disabled={!canEdit} /><button type="submit" disabled={!canEdit} aria-label={`Update ${booking.patientName} booking`}><Check size={15} />Update</button></form>
+        </article>
+      })}</div>}
   </>
 }
 
@@ -153,13 +219,13 @@ export function SingletonEditor({id, document, canEdit, saved = false}: {id: 'ho
     {name: 'seoTitleEn', label: 'SEO Title · English', placeholder: 'Page title for search results (50–60 chars)...'},
     {name: 'seoDescriptionEn', label: 'Meta Description · English', placeholder: 'Search snippet summary (130–160 chars)...', multiline: true},
     {name: 'primaryKeywordEn', label: 'Primary Keyword · English', placeholder: 'e.g. dental clinic in Ras Al Khaimah'},
-    {name: 'secondaryKeywordsEn', label: 'Secondary Keywords · English', placeholder: 'Comma-separated target keywords...'},
+    {name: 'secondaryKeywordsEn', label: 'Secondary Keywords · English (comma-separated)', placeholder: 'e.g. dentist RAK, teeth whitening RAK, implants Al Nakheel', multiline: true},
   ]
   const seoArFields: FieldSpec[] = [
-    {name: 'seoTitleAr', label: 'عنوان SEO · العربية', placeholder: 'عنوان الصفحة في نتائج البحث...'},
-    {name: 'seoDescriptionAr', label: 'وصف ميتا · العربية', placeholder: 'وصف مختصر لنتائج البحث...', multiline: true},
+    {name: 'seoTitleAr', label: 'عنوان SEO · العربية', placeholder: 'عنوان الصفحة في نتائج البحث (50–60 حرفاً)...'},
+    {name: 'seoDescriptionAr', label: 'وصف ميتا · العربية', placeholder: 'وصف مختصر لنتائج البحث (130–160 حرفاً)...', multiline: true},
     {name: 'primaryKeywordAr', label: 'الكلمة المفتاحية الرئيسية · العربية', placeholder: 'مثال: عيادة أسنان في رأس الخيمة'},
-    {name: 'secondaryKeywordsAr', label: 'كلمات مفتاحية ثانوية · العربية', placeholder: 'كلمات مفتاحية مفصولة بفواصل...'},
+    {name: 'secondaryKeywordsAr', label: 'كلمات مفتاحية ثانوية · العربية (مفصولة بفواصل)', placeholder: 'مثال: طبيب أسنان رأس الخيمة, تبييض الأسنان, زراعة الأسنان', multiline: true},
   ]
   const configs: Record<typeof id, {en: FieldSpec[]; ar: FieldSpec[]; extra: FieldSpec[]}> = {
     homePage: {en: [{name: 'eyebrowEn', label: 'Eyebrow · English', placeholder: 'Enter English eyebrow...'}, {name: 'headlineEn', label: 'Headline · English', placeholder: 'Enter English headline...', multiline: true}, {name: 'subheadlineEn', label: 'Subheadline · English', placeholder: 'Enter English subheadline...', multiline: true}, {name: 'primaryCtaEn', label: 'Primary CTA · English', placeholder: 'e.g. Book an appointment'}, {name: 'secondaryCtaEn', label: 'Secondary CTA · English', placeholder: 'e.g. Explore our services'}, ...seoEnFields], ar: [{name: 'eyebrowAr', label: 'العنوان التمهيدي · العربية', placeholder: 'اكتب العنوان التمهيدي بالعربية...'}, {name: 'headlineAr', label: 'العنوان الرئيسي · العربية', placeholder: 'اكتب العنوان بالعربية...', multiline: true}, {name: 'subheadlineAr', label: 'العنوان الفرعي · العربية', placeholder: 'اكتب العنوان الفرعي بالعربية...', multiline: true}, {name: 'primaryCtaAr', label: 'الإجراء الرئيسي · العربية', placeholder: 'مثال: احجز موعداً'}, {name: 'secondaryCtaAr', label: 'الإجراء الثانوي · العربية', placeholder: 'مثال: اكتشف خدماتنا'}, ...seoArFields], extra: [{name: 'heroImage', label: 'Hero image', image: true}]},

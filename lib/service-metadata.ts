@@ -13,6 +13,11 @@ export async function getDepartmentMetadata(slug: string): Promise<Metadata> {
   const seoDescription = locale === "ar" ? service.seo?.metaDescriptionAr : service.seo?.metaDescriptionEn;
   const primaryKw = locale === "ar" ? service.seo?.primaryKeywordAr : service.seo?.primaryKeywordEn;
   const secondaryKw = locale === "ar" ? service.seo?.secondaryKeywordsAr : service.seo?.secondaryKeywordsEn;
+  const normalizedSecondary = Array.isArray(secondaryKw)
+    ? secondaryKw
+    : typeof secondaryKw === "string"
+      ? secondaryKw.split(/[,،]+/).map((k) => k.trim()).filter(Boolean)
+      : [];
 
   const fallbackPrimary = dept ? dept.primaryKeyword[locale] : undefined;
   const fallbackSecondary = dept ? [...dept.secondaryKeywords[locale]] : [];
@@ -20,10 +25,11 @@ export async function getDepartmentMetadata(slug: string): Promise<Metadata> {
   const title = seoTitle || undefined;
   const description = seoDescription || undefined;
 
-  const keywords = [
-    ...(primaryKw ? [primaryKw] : fallbackPrimary ? [fallbackPrimary] : []),
-    ...(Array.isArray(secondaryKw) && secondaryKw.length > 0 ? secondaryKw : fallbackSecondary),
-  ];
+  const keywords = [...new Set([
+    ...(primaryKw?.trim() ? [primaryKw.trim()] : fallbackPrimary ? [fallbackPrimary] : []),
+    ...normalizedSecondary,
+    ...fallbackSecondary,
+  ])];
 
   const base = await getScmcMetadata({
     title,

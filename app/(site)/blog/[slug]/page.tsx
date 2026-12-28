@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const secondaryKw = locale === "ar" ? article.seo?.secondaryKeywordsAr : article.seo?.secondaryKeywordsEn;
   const keywords = [
     ...(primaryKw ? [primaryKw] : []),
-    ...(Array.isArray(secondaryKw) ? secondaryKw : typeof secondaryKw === "string" ? secondaryKw.split(",").map((k) => k.trim()).filter(Boolean) : []),
+    ...(Array.isArray(secondaryKw) ? secondaryKw : typeof secondaryKw === "string" ? secondaryKw.split(/[,،]+/).map((k) => k.trim()).filter(Boolean) : []),
   ];
 
   return getScmcMetadata({
