@@ -64,6 +64,15 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   const [active, setActive] = useState<CatalogItem | null>(null)
   const [search, setSearch] = useState('')
   const [seoLang, setSeoLang] = useState<'en' | 'ar'>('en')
+
+  useEffect(() => {
+    if (!active) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActive(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [active])
   const labels = catalogLabels[kind]
   const filtered = useMemo(() => items.filter((item) => `${item[labels.title as keyof CatalogItem] || ''} ${item[labels.titleAr as keyof CatalogItem] || ''} ${item[labels.detail as keyof CatalogItem] || ''}`.toLowerCase().includes(search.toLowerCase())), [items, labels, search])
   const names = kind === 'doctor' ? ['nameEn', 'nameAr', 'specialtyEn', 'specialtyAr', 'displayOrder', 'isActive'] : kind === 'service' ? ['titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'displayOrder', 'isActive'] : ['titleEn', 'titleAr', 'excerptEn', 'categories', 'categoriesAr', 'date', 'isActive']
@@ -100,57 +109,59 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
       })}</div>}
     <AnimatePresence>
       {active && <motion.div className={styles.drawerBackdrop} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} onMouseDown={(event) => {if (event.target === event.currentTarget) setActive(null)}}>
-        <motion.aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="catalog-drawer-title" initial={{x: 30, opacity: 0}} animate={{x: 0, opacity: 1}} exit={{x: 30, opacity: 0}} transition={{duration: .2}}>
+        <motion.div className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="catalog-drawer-title" initial={{scale: .96, y: 12, opacity: 0}} animate={{scale: 1, y: 0, opacity: 1}} exit={{scale: .96, y: 12, opacity: 0}} transition={{duration: .18}}>
           <div className={styles.drawerHeader}><div><span className={styles.eyebrow}>{canEdit ? 'CONTENT EDITOR' : 'CONTENT PREVIEW'}</span><h2 id="catalog-drawer-title">{String(active[labels.title as keyof CatalogItem] || 'Content item')}</h2></div><button type="button" className={styles.iconButton} onClick={() => setActive(null)} aria-label="Close editor"><X size={18} /></button></div>
           <form action={saveCatalogItem} className={styles.drawerForm}>
-            <input type="hidden" name="kind" value={kind} /><input type="hidden" name="documentId" value={active._id} />
-            {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={4} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
-            {(kind === 'service' || kind === 'post') && (() => {
-              const dept = kind === 'service' ? getDepartment(String(active.key || active.slug || '')) : undefined
-              const secondaryEnVal = Array.isArray(active.seo?.secondaryKeywordsEn) ? active.seo.secondaryKeywordsEn.join(', ') : String(active.seo?.secondaryKeywordsEn || '')
-              const secondaryArVal = Array.isArray(active.seo?.secondaryKeywordsAr) ? active.seo.secondaryKeywordsAr.join(', ') : String(active.seo?.secondaryKeywordsAr || '')
-              return <fieldset className={styles.seoFieldset}>
-                <legend><span className={styles.eyebrow}>SEO &amp; BILINGUAL KEYWORDS</span><small>Updates live /en &amp; /ar metadata</small></legend>
-                <p className={styles.seoFieldHint}>Add as many relevant keywords as needed, separated by commas (Latin , or Arabic ،). Leave empty to use built-in defaults.</p>
-                <div className={styles.seoLangTabs} role="tablist" aria-label="SEO language">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={seoLang === 'en'}
-                    className={`${styles.seoLangTab} ${seoLang === 'en' ? styles.seoLangTabActive : ''}`}
-                    onClick={() => setSeoLang('en')}
-                  >
-                    <span className={styles.languageBadge}>EN</span> English
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={seoLang === 'ar'}
-                    className={`${styles.seoLangTab} ${seoLang === 'ar' ? styles.seoLangTabActive : ''}`}
-                    onClick={() => setSeoLang('ar')}
-                  >
-                    <span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية
-                  </button>
-                </div>
-                <div className={styles.seoLangPanel} hidden={seoLang !== 'en'} aria-hidden={seoLang !== 'en'}>
-                  <label className={styles.field}><span>SEO Title (EN)</span><input name="seo.metaTitleEn" defaultValue={String(active.seo?.metaTitleEn || '')} placeholder="e.g. Dental Clinic in Ras Al Khaimah | Smile Care" maxLength={120} disabled={!canEdit} /></label>
-                  <label className={styles.field}><span>Meta Description (EN)</span><textarea name="seo.metaDescriptionEn" defaultValue={String(active.seo?.metaDescriptionEn || '')} placeholder="Summarize this page for Google search results..." rows={3} maxLength={400} disabled={!canEdit} /></label>
-                  <label className={styles.field}><span>Primary Keyword (EN)</span><input name="seo.primaryKeywordEn" defaultValue={String(active.seo?.primaryKeywordEn || '')} placeholder={dept ? `Default: ${dept.primaryKeyword.en}` : 'e.g. dental clinic in Ras Al Khaimah'} maxLength={160} disabled={!canEdit} /></label>
-                  <label className={styles.field}><span>Secondary Keywords (EN)</span><textarea name="seo.secondaryKeywordsEn" defaultValue={secondaryEnVal} placeholder={dept ? `Default: ${dept.secondaryKeywords.en.slice(0, 4).join(', ')}...` : 'Comma-separated keywords...'} rows={3} maxLength={1000} disabled={!canEdit} /><small className={styles.inlineHint}>Separate with commas, e.g. dentist RAK, teeth whitening RAK</small></label>
-                </div>
-                <div className={`${styles.seoLangPanel} ${styles.seoLangColRtl}`} dir="rtl" hidden={seoLang !== 'ar'} aria-hidden={seoLang !== 'ar'}>
-                  <label className={styles.field}><span>عنوان SEO (AR)</span><input name="seo.metaTitleAr" defaultValue={String(active.seo?.metaTitleAr || '')} placeholder="مثال: عيادة أسنان في رأس الخيمة | سمايل كير" dir="rtl" maxLength={120} disabled={!canEdit} /></label>
-                  <label className={styles.field}><span>وصف ميتا (AR)</span><textarea name="seo.metaDescriptionAr" defaultValue={String(active.seo?.metaDescriptionAr || '')} placeholder="وصف مختصر يظهر في نتائج البحث..." rows={3} dir="rtl" maxLength={400} disabled={!canEdit} /></label>
-                  <label className={styles.field}><span>الكلمة المفتاحية الرئيسية (AR)</span><input name="seo.primaryKeywordAr" defaultValue={String(active.seo?.primaryKeywordAr || '')} placeholder={dept ? `الافتراضي: ${dept.primaryKeyword.ar}` : 'مثال: عيادة أسنان في رأس الخيمة'} dir="rtl" maxLength={160} disabled={!canEdit} /></label>
-                  <label className={styles.field}><span>كلمات مفتاحية ثانوية (AR)</span><textarea name="seo.secondaryKeywordsAr" defaultValue={secondaryArVal} placeholder={dept ? `الافتراضي: ${dept.secondaryKeywords.ar.slice(0, 4).join('، ')}...` : 'كلمات مفتاحية مفصولة بفواصل...'} rows={3} dir="rtl" maxLength={1000} disabled={!canEdit} /><small className={styles.inlineHint}>افصل بين الكلمات بفاصلة ( , ) أو ( ، ) مثل: طبيب أسنان رأس الخيمة، تبييض الأسنان</small></label>
-                </div>
-              </fieldset>
-            })()}
-            <label className={styles.field}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
-            <p className={styles.helpText}>Images are uploaded securely to Sanity. Existing images remain unchanged when no replacement is selected.</p>
+            <div className={styles.drawerBody}>
+              <input type="hidden" name="kind" value={kind} /><input type="hidden" name="documentId" value={active._id} />
+              {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={4} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
+              {(kind === 'service' || kind === 'post') && (() => {
+                const dept = kind === 'service' ? getDepartment(String(active.key || active.slug || '')) : undefined
+                const secondaryEnVal = Array.isArray(active.seo?.secondaryKeywordsEn) ? active.seo.secondaryKeywordsEn.join(', ') : String(active.seo?.secondaryKeywordsEn || '')
+                const secondaryArVal = Array.isArray(active.seo?.secondaryKeywordsAr) ? active.seo.secondaryKeywordsAr.join(', ') : String(active.seo?.secondaryKeywordsAr || '')
+                return <fieldset className={styles.seoFieldset}>
+                  <legend><span className={styles.eyebrow}>SEO &amp; BILINGUAL KEYWORDS</span><small>Updates live /en &amp; /ar metadata</small></legend>
+                  <p className={styles.seoFieldHint}>Add as many relevant keywords as needed, separated by commas (Latin , or Arabic ،). Leave empty to use built-in defaults.</p>
+                  <div className={styles.seoLangTabs} role="tablist" aria-label="SEO language">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={seoLang === 'en'}
+                      className={`${styles.seoLangTab} ${seoLang === 'en' ? styles.seoLangTabActive : ''}`}
+                      onClick={() => setSeoLang('en')}
+                    >
+                      <span className={styles.languageBadge}>EN</span> English
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={seoLang === 'ar'}
+                      className={`${styles.seoLangTab} ${seoLang === 'ar' ? styles.seoLangTabActive : ''}`}
+                      onClick={() => setSeoLang('ar')}
+                    >
+                      <span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية
+                    </button>
+                  </div>
+                  <div className={styles.seoLangPanel} hidden={seoLang !== 'en'} aria-hidden={seoLang !== 'en'}>
+                    <label className={styles.field}><span>SEO Title (EN)</span><input name="seo.metaTitleEn" defaultValue={String(active.seo?.metaTitleEn || '')} placeholder="e.g. Dental Clinic in Ras Al Khaimah | Smile Care" maxLength={120} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>Meta Description (EN)</span><textarea name="seo.metaDescriptionEn" defaultValue={String(active.seo?.metaDescriptionEn || '')} placeholder="Summarize this page for Google search results..." rows={3} maxLength={400} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>Primary Keyword (EN)</span><input name="seo.primaryKeywordEn" defaultValue={String(active.seo?.primaryKeywordEn || '')} placeholder={dept ? `Default: ${dept.primaryKeyword.en}` : 'e.g. dental clinic in Ras Al Khaimah'} maxLength={160} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>Secondary Keywords (EN)</span><textarea name="seo.secondaryKeywordsEn" defaultValue={secondaryEnVal} placeholder={dept ? `Default: ${dept.secondaryKeywords.en.slice(0, 4).join(', ')}...` : 'Comma-separated keywords...'} rows={3} maxLength={1000} disabled={!canEdit} /><small className={styles.inlineHint}>Separate with commas, e.g. dentist RAK, teeth whitening RAK</small></label>
+                  </div>
+                  <div className={`${styles.seoLangPanel} ${styles.seoLangColRtl}`} dir="rtl" hidden={seoLang !== 'ar'} aria-hidden={seoLang !== 'ar'}>
+                    <label className={styles.field}><span>عنوان SEO (AR)</span><input name="seo.metaTitleAr" defaultValue={String(active.seo?.metaTitleAr || '')} placeholder="مثال: عيادة أسنان في رأس الخيمة | سمايل كير" dir="rtl" maxLength={120} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>وصف ميتا (AR)</span><textarea name="seo.metaDescriptionAr" defaultValue={String(active.seo?.metaDescriptionAr || '')} placeholder="وصف مختصر يظهر في نتائج البحث..." rows={3} dir="rtl" maxLength={400} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>الكلمة المفتاحية الرئيسية (AR)</span><input name="seo.primaryKeywordAr" defaultValue={String(active.seo?.primaryKeywordAr || '')} placeholder={dept ? `الافتراضي: ${dept.primaryKeyword.ar}` : 'مثال: عيادة أسنان في رأس الخيمة'} dir="rtl" maxLength={160} disabled={!canEdit} /></label>
+                    <label className={styles.field}><span>كلمات مفتاحية ثانوية (AR)</span><textarea name="seo.secondaryKeywordsAr" defaultValue={secondaryArVal} placeholder={dept ? `الافتراضي: ${dept.secondaryKeywords.ar.slice(0, 4).join('، ')}...` : 'كلمات مفتاحية مفصولة بفواصل...'} rows={3} dir="rtl" maxLength={1000} disabled={!canEdit} /><small className={styles.inlineHint}>افصل بين الكلمات بفاصلة ( , ) أو ( ، ) مثل: طبيب أسنان رأس الخيمة، تبييض الأسنان</small></label>
+                  </div>
+                </fieldset>
+              })()}
+              <label className={`${styles.field} ${styles.fullField}`}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
+              <p className={styles.helpText}>Images are uploaded securely to Sanity. Existing images remain unchanged when no replacement is selected.</p>
+            </div>
             <div className={styles.drawerFooter}><button type="button" className={styles.secondaryButton} onClick={() => setActive(null)}>Close</button><div className={styles.drawerActions}>{canEdit && <button className={styles.deleteButton} type="submit" formAction={deleteCatalogItem} formNoValidate onClick={(event) => {if (!window.confirm(`Delete this ${kind === 'post' ? 'article or offer' : kind}? This cannot be undone.`)) event.preventDefault()}}>Delete</button>}<button className={styles.primaryButton} type="submit" disabled={!canEdit}>Save changes</button></div></div>
           </form>
-        </motion.aside>
+        </motion.div>
       </motion.div>}
     </AnimatePresence>
   </>

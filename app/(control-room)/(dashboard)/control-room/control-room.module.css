@@ -268,12 +268,14 @@
 .emptyIcon { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid var(--cr-line); border-radius: 15px; color: var(--cr-accent); background: rgba(52,211,153,.08); }
 .emptyState h2 { margin: 16px 0 6px; color: var(--cr-text); font-size: 17px; }
 .emptyState p { max-width: 420px; margin: 0; color: var(--cr-muted); font-size: 12px; line-height: 1.65; }
-.drawerBackdrop { position: fixed; z-index: 60; inset: 0; display: flex; justify-content: flex-end; background: rgba(0,0,0,.54); backdrop-filter: blur(3px); }
-.drawer { display: flex; width: min(520px, 100%); height: 100%; flex-direction: column; overflow: auto; padding: 26px; border-left: 1px solid var(--cr-line); color: var(--cr-text); background: var(--cr-panel-solid); box-shadow: -18px 0 60px rgba(0,0,0,.25); }
-.drawerHeader { display: flex; justify-content: space-between; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--cr-line); }
-.drawerHeader h2 { margin: 7px 0 0; font-size: 22px; letter-spacing: -.03em; }
+.drawerBackdrop { position: fixed; z-index: 60; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); backdrop-filter: blur(5px); }
+.drawer { display: flex; width: min(920px, 94vw); max-height: 90vh; flex-direction: column; overflow: hidden; border: 1px solid var(--cr-line-strong); border-radius: 16px; color: var(--cr-text); background: var(--cr-panel-solid); box-shadow: 0 28px 80px rgba(0,0,0,.42); }
+.drawerHeader { position: sticky; top: 0; z-index: 2; display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 26px; border-bottom: 1px solid var(--cr-line); background: var(--cr-panel-solid); }
+.drawerHeader h2 { margin: 5px 0 0; font-size: 22px; letter-spacing: -.03em; }
 .iconButton { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border: 1px solid var(--cr-line); border-radius: 12px; color: var(--cr-text); background: transparent; cursor: pointer; }
-.drawerForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 16px; padding: 22px 0; }
+.drawerForm { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; overflow: hidden; }
+.drawerBody { display: grid; flex: 1 1 auto; min-height: 0; overflow-y: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 16px; padding: 22px 26px; }
+.fullField { grid-column: 1 / -1; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 7px; color: var(--cr-muted); font-size: 11px; }
 .field input, .field textarea, .field select, .bookingUpdate select { width: 100%; min-height: 43px; padding: 10px 12px; border: 1px solid var(--cr-line); border-radius: 10px; outline-color: var(--cr-accent); color: var(--cr-text); background: var(--cr-panel-solid); font: inherit; font-size: 13px; }
 .field textarea { resize: vertical; line-height: 1.6; }
@@ -281,7 +283,7 @@
 .field input[type="file"]::file-selector-button { margin-right: 8px; padding: 6px 9px; border: 0; border-radius: 7px; color: var(--cr-text); background: var(--cr-panel); }
 .field :disabled { cursor: not-allowed; opacity: .58; }
 .field small, .helpText { color: var(--cr-faint); font-size: 10px; line-height: 1.5; }
-.drawerFooter { position: sticky; bottom: -22px; display: flex; justify-content: flex-end; gap: 9px; margin-top: 4px; padding: 13px 0; border-top: 1px solid var(--cr-line); background: var(--cr-panel-solid); }
+.drawerFooter { position: sticky; bottom: 0; z-index: 2; display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 26px; border-top: 1px solid var(--cr-line); background: var(--cr-panel-solid); }
 .filterPills { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 4px 18px; }
 .filterPill { display: inline-flex; min-height: 38px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--cr-line); border-radius: 999px; color: var(--cr-muted); background: var(--cr-panel); font-size: 11px; text-decoration: none; }
 .filterSelected { border-color: var(--cr-line-strong); color: var(--cr-text); background: rgba(52,211,153,.1); }
@@ -346,7 +348,7 @@
 .shell[data-theme="light"] .statusMissing { color: #63766d; }
 
 .editorForm { padding: 18px; border: 1px solid var(--cr-line); border-radius: 18px; background: var(--cr-panel); }
-.drawerForm > .helpText, .drawerForm > .drawerFooter { grid-column: 1 / -1; }
+.drawerBody > .helpText, .drawerBody > .seoFieldset { grid-column: 1 / -1; }
 .shell input:not([type="hidden"]), .shell textarea, .shell select {
   width: 100%;
   min-width: 0;
@@ -402,14 +404,17 @@
   .bookingUpdate select { flex: 1; }
   .bookingUpdate button { padding: 0 10px; }
   .languageColumns, .settingsFieldGrid { grid-template-columns: 1fr; }
-  .drawerForm { grid-template-columns: minmax(0, 1fr); }
+  .drawerBody { grid-template-columns: minmax(0, 1fr); padding: 18px 17px; }
+  .drawerHeader { padding: 16px 17px; }
+  .drawerFooter { padding: 14px 17px; }
   .accessPanel { padding: 20px 16px; }
   .integrationGrid { grid-template-columns: 1fr; }
   .marketingIntro { align-items: flex-start; flex-direction: column; }
   .integrationFields { grid-template-columns: 1fr; }
   .formActions { align-items: flex-start; flex-direction: column; }
   .formActions .primaryButton { width: 100%; }
-  .drawer { padding: 20px 17px; }
+  .drawerBackdrop { padding: 12px; }
+  .drawer { width: 100%; max-height: 92vh; }
 }
 
 @media (max-width: 420px) {
@@ -466,10 +471,11 @@
 
 /* Additive SEO Keywords & Traffic Overview Widget */
 .seoFieldset {
+  grid-column: 1 / -1;
   display: grid;
-  gap: 12px;
-  margin: 8px 0;
-  padding: 16px;
+  gap: 14px;
+  margin: 6px 0 0;
+  padding: 20px;
   border: 1px solid var(--cr-line);
   border-radius: 14px;
   background: var(--cr-panel);
