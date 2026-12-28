@@ -227,6 +227,29 @@ const catalogFields: Record<string, string[]> = {
 
 const seoObjectFields = ['metaTitleEn','metaTitleAr','metaDescriptionEn','metaDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'] as const
 
+function revalidateCatalogPaths() {
+  const paths = [
+    '/control-room',
+    '/control-room/doctors',
+    '/control-room/services',
+    '/control-room/articles',
+    '/control-room/posts',
+    '/doctors',
+    '/services',
+    '/blog',
+    '/en/doctors',
+    '/ar/doctors',
+    '/en/services',
+    '/ar/services',
+    '/en/blog',
+    '/ar/blog',
+  ]
+  revalidatePath('/control-room', 'layout')
+  for (const target of paths) {
+    revalidatePath(target)
+  }
+}
+
 export async function saveCatalogItem(formData: FormData) {
   const kind = safeText(formData.get('kind'), 24)
   const permission = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : kind === 'post' ? 'articles' : null
@@ -295,13 +318,13 @@ export async function saveCatalogItem(formData: FormData) {
     }
     const created = await sanity.create(doc)
     await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'create', entityType, entityId: created._id, entityLabel: titleValue, summary: `Created ${kind === 'post' ? 'article or offer' : kind} “${titleValue}”.`})
-    revalidatePath('/control-room', 'layout')
+    revalidateCatalogPaths()
     redirect(`/control-room/${path}?created=1`)
   }
   await sanity.patch(id).set(patch).commit()
   const entityLabel = existing.nameEn || existing.titleEn || kind
   await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'publish', entityType, entityId: id.replace(/^drafts\./, ''), entityLabel, summary: `Saved and published ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
-  revalidatePath('/control-room', 'layout')
+  revalidateCatalogPaths()
   redirect(`/control-room/${path}?saved=1`)
 }
 
@@ -316,9 +339,11 @@ export async function deleteCatalogItem(formData: FormData) {
   const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn}', {id, type: kind}, {cache: 'no-store'})
   if (!existing) throw new Error('Content item not found.')
   const entityLabel = existing.nameEn || existing.titleEn || kind
-  await sanity.delete(id)
-  if (actor) await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'delete', entityType: kind === 'post' ? 'article' : kind as 'doctor' | 'service', entityId: id.replace(/^drafts\./, ''), entityLabel, summary: `Deleted ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
-  revalidatePath('/control-room', 'layout')
+  const publishedId = id.replace(/^drafts\./, '')
+  const draftId = `drafts.${publishedId}`
+  await sanity.transaction().delete(publishedId).delete(draftId).commit()
+  if (actor) await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'delete', entityType: kind === 'post' ? 'article' : kind as 'doctor' | 'service', entityId: publishedId, entityLabel, summary: `Deleted ${kind === 'post' ? 'article or offer' : kind} “${entityLabel}”.`})
+  revalidateCatalogPaths()
   redirect(`/control-room/${kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : 'articles'}?deleted=1`)
 }
 
@@ -340,7 +365,7 @@ export async function createCatalogItem(formData: FormData) {
   if (kind === 'post') Object.assign(doc, {titleEn: title, titleAr: '', categories: [], categoriesAr: [], date: new Date().toISOString(), slug: {_type: 'slug', current: slugify(`new-article-${Date.now()}`)}})
   const created = await sanity.create(doc)
   await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'create', entityType: kind === 'post' ? 'article' : kind as 'doctor' | 'service', entityId: created._id, entityLabel: title, summary: `Created a ${kind === 'post' ? 'new article or offer' : `new ${kind}`} draft.`})
-  revalidatePath('/control-room', 'layout')
+  revalidateCatalogPaths()
   redirect(`/control-room/${page}?created=1`)
 }
 

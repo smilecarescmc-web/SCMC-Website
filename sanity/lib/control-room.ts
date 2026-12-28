@@ -28,10 +28,16 @@ export type ControlRoomBooking = {
 }
 export type ControlRoomSingleton = Record<string, unknown> & {_id: string}
 
-const options = {next: {revalidate: 300, tags: ['control-room']}}
 const SANITY_READ_TIMEOUT_MS = 1800
 
-async function safeFetch<T>(query: string, params: Record<string, unknown> = {}): Promise<T> {
+function getLiveControlRoomClient(perspective: 'published' | 'raw' = 'published') {
+  const token = process.env.SANITY_API_READ_TOKEN || process.env.SANITY_API_WRITE_TOKEN || process.env.SANITY_API_TOKEN
+  return token
+    ? client.withConfig({useCdn: false, perspective, token})
+    : client.withConfig({useCdn: false, perspective})
+}
+
+async function liveFetch<T>(query: string, params: Record<string, unknown> = {}, perspective: 'published' | 'raw' = 'published'): Promise<T> {
   const controller = new AbortController()
   let timeout: ReturnType<typeof setTimeout> | undefined
   const timedOut = new Promise<never>((_, reject) => {
@@ -41,7 +47,11 @@ async function safeFetch<T>(query: string, params: Record<string, unknown> = {})
     }, SANITY_READ_TIMEOUT_MS)
   })
   try {
-    return await Promise.race([client.fetch<T>(query, params, {...options, signal: controller.signal}), timedOut])
+    const liveClient = getLiveControlRoomClient(perspective)
+    return await Promise.race([
+      liveClient.fetch<T>(query, params, {cache: 'no-store', signal: controller.signal}),
+      timedOut,
+    ])
   } finally {
     if (timeout) clearTimeout(timeout)
   }
@@ -49,7 +59,7 @@ async function safeFetch<T>(query: string, params: Record<string, unknown> = {})
 
 export async function getControlRoomOverview() {
   try {
-    const totals = await safeFetch<{doctors: number; services: number; articles: number; bookings: number}>(`{
+    const totals = await liveFetch<{doctors: number; services: number; articles: number; bookings: number}>(`{
       "doctors": count(*[_type == "doctor" && isActive != false]),
       "services": count(*[_type == "service" && isActive != false]),
       "articles": count(*[_type == "post" && isActive != false]),
@@ -62,46 +72,27 @@ export async function getControlRoomOverview() {
 }
 
 export async function getControlRoomDoctors(): Promise<ControlRoomDoctor[]> {
-  try { return await safeFetch('*[_type == "doctor"] | order(displayOrder asc, nameEn asc) {_id,nameEn,nameAr,specialtyEn,specialtyAr,displayOrder,isActive,"slug":slug.current,"image":image.asset->url}') }
+  try { return await liveFetch('*[_type == "doctor"] | order(displayOrder asc, nameEn asc) {_id,nameEn,nameAr,specialtyEn,specialtyAr,displayOrder,isActive,"slug":slug.current,"image":image.asset->url}') }
   catch { return [] }
 }
 
 export async function getControlRoomServices(): Promise<ControlRoomService[]> {
-  try { return await safeFetch('*[_type == "service"] | order(displayOrder asc, titleEn asc) {_id,titleEn,titleAr,descriptionEn,descriptionAr,displayOrder,key,isActive,seo,"slug":slug.current,"image":image.asset->url}') }
+  try { return await liveFetch('*[_type == "service"] | order(displayOrder asc, titleEn asc) {_id,titleEn,titleAr,descriptionEn,descriptionAr,displayOrder,key,isActive,seo,"slug":slug.current,"image":image.asset->url}') }
   catch { return [] }
 }
 
 export async function getControlRoomArticles(): Promise<ControlRoomArticle[]> {
-  try { return await safeFetch('*[_type == "post"] | order(date desc) {_id,titleEn,titleAr,categories,categoriesAr,date,isActive,seo,"slug":slug.current,excerptEn,"featuredImage":featuredImage.asset->url}') }
+  try { return await liveFetch('*[_type == "post"] | order(date desc) {_id,titleEn,titleAr,categories,categoriesAr,date,isActive,seo,"slug":slug.current,excerptEn,"featuredImage":featuredImage.asset->url}') }
   catch { return [] }
 }
 
 export async function getControlRoomBookings(): Promise<ControlRoomBooking[]> {
-  const controller = new AbortController()
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  const timedOut = new Promise<never>((_, reject) => {
-    timeout = setTimeout(() => {
-      controller.abort()
-      reject(new Error('Sanity bookings read exceeded the Control Room timeout.'))
-    }, SANITY_READ_TIMEOUT_MS)
-  })
   try {
-    const token = process.env.SANITY_API_READ_TOKEN || process.env.SANITY_API_WRITE_TOKEN || process.env.SANITY_API_TOKEN
-    const liveClient = token
-      ? client.withConfig({useCdn: false, perspective: 'published', token})
-      : client.withConfig({useCdn: false})
-    return await Promise.race([
-      liveClient.fetch<ControlRoomBooking[]>(
-        '*[_type == "bookingLead"] | order(submittedAt desc) {_id,referenceId,patientName,phoneNumber,departmentOrService,preferredDoctor,preferredContactMethod,preferredDateTime,locale,status,submittedAt,staffNotes}',
-        {},
-        {cache: 'no-store', signal: controller.signal},
-      ),
-      timedOut,
-    ])
+    return await liveFetch<ControlRoomBooking[]>(
+      '*[_type == "bookingLead"] | order(submittedAt desc) {_id,referenceId,patientName,phoneNumber,departmentOrService,preferredDoctor,preferredContactMethod,preferredDateTime,locale,status,submittedAt,staffNotes}',
+    )
   } catch {
     return []
-  } finally {
-    if (timeout) clearTimeout(timeout)
   }
 }
 
