@@ -169,9 +169,14 @@ export function SeoOverviewClient({
             </span>
           </div>
         </div>
-        <a href="/control-room/services" className={styles.seoManageLink}>
-          <Globe2 size={14} aria-hidden="true" /> Edit service SEO <ArrowRight size={14} aria-hidden="true" />
-        </a>
+        <div className={styles.sitemapActionLinks}>
+          <a href="/control-room/sitemap" className={styles.seoManageLink}>
+            <Globe2 size={14} aria-hidden="true" /> Sitemap &amp; Search Console <ArrowRight size={14} aria-hidden="true" />
+          </a>
+          <a href="/control-room/services" className={styles.seoManageLink}>
+            <Globe2 size={14} aria-hidden="true" /> Edit service SEO <ArrowRight size={14} aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </section>
   )

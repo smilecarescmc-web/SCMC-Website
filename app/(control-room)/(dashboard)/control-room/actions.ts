@@ -538,3 +538,20 @@ export async function updateBooking(formData: FormData) {
   revalidatePath('/control-room', 'layout')
   redirect('/control-room/bookings?saved=1')
 }
+
+export async function revalidateSitemapAction() {
+  const actor = await requireControlRoomPermission('pages')
+  revalidatePath('/sitemap.xml')
+  revalidatePath('/control-room/sitemap')
+  await recordAuditEvent({
+    actorUsername: actor.username,
+    actorDisplayName: actor.displayName,
+    actorRole: actor.role,
+    action: 'update',
+    entityType: 'page',
+    entityId: 'sitemap.xml',
+    entityLabel: 'Sitemap',
+    summary: 'Triggered manual sitemap revalidation (/sitemap.xml).',
+  })
+  redirect('/control-room/sitemap?refreshed=1')
+}

@@ -41,6 +41,9 @@ export default async function PagesManager({searchParams}: {searchParams: Promis
           {page.label}
         </a>
       ))}
+      <a className={styles.tab} href="/control-room/sitemap">
+        Sitemap &amp; Search Console ↗
+      </a>
     </div>
     <PageSectionsManager
       pageId={id}
