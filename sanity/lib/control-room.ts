@@ -5,13 +5,21 @@ export type ControlRoomDoctor = {
   _id: string; nameEn?: string; nameAr?: string; specialtyEn?: string; specialtyAr?: string
   image?: string; displayOrder?: number; slug?: string; isActive?: boolean
 }
+export type ControlRoomSeo = {
+  metaTitleEn?: string; metaTitleAr?: string
+  metaDescriptionEn?: string; metaDescriptionAr?: string
+  primaryKeywordEn?: string; primaryKeywordAr?: string
+  secondaryKeywordsEn?: string | string[]; secondaryKeywordsAr?: string | string[]
+}
 export type ControlRoomService = {
   _id: string; titleEn?: string; titleAr?: string; descriptionEn?: string; descriptionAr?: string
   image?: string; displayOrder?: number; slug?: string; key?: string; isActive?: boolean
+  seo?: ControlRoomSeo
 }
 export type ControlRoomArticle = {
   _id: string; titleEn?: string; titleAr?: string; categories?: string[]; categoriesAr?: string[]
   date?: string; featuredImage?: string; slug?: string; excerptEn?: string; isActive?: boolean
+  seo?: ControlRoomSeo
 }
 export type ControlRoomBooking = {
   _id: string; referenceId?: string; patientName?: string; phoneNumber?: string
@@ -59,12 +67,12 @@ export async function getControlRoomDoctors(): Promise<ControlRoomDoctor[]> {
 }
 
 export async function getControlRoomServices(): Promise<ControlRoomService[]> {
-  try { return await safeFetch('*[_type == "service"] | order(displayOrder asc, titleEn asc) {_id,titleEn,titleAr,descriptionEn,descriptionAr,displayOrder,key,isActive,"slug":slug.current,"image":image.asset->url}') }
+  try { return await safeFetch('*[_type == "service"] | order(displayOrder asc, titleEn asc) {_id,titleEn,titleAr,descriptionEn,descriptionAr,displayOrder,key,isActive,seo,"slug":slug.current,"image":image.asset->url}') }
   catch { return [] }
 }
 
 export async function getControlRoomArticles(): Promise<ControlRoomArticle[]> {
-  try { return await safeFetch('*[_type == "post"] | order(date desc) {_id,titleEn,titleAr,categories,categoriesAr,date,isActive,"slug":slug.current,excerptEn,"featuredImage":featuredImage.asset->url}') }
+  try { return await safeFetch('*[_type == "post"] | order(date desc) {_id,titleEn,titleAr,categories,categoriesAr,date,isActive,seo,"slug":slug.current,excerptEn,"featuredImage":featuredImage.asset->url}') }
   catch { return [] }
 }
 

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useCmsText } from "@/components/CmsContent";
 
 
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useScmcLocale } from "@/lib/locale-client";
 import { ScmcFrame } from "@/components/ScmcFrame";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 type Card = {
   slug: string;
@@ -36,12 +37,21 @@ export function OfficialBlogIndexV13({ cards }: { cards: Card[] }) {
   return (
     <ScmcFrame>
       <section className="scmc-inner-hero scmc-blog-intro">
-        <div className="scmc-shell scmc-inner-hero__grid">
-          <div>
-            <p className="scmc-eyebrow">{cmsText("SMILE CARE JOURNAL", "المدونة")}</p>
-            <h1>{cmsText("Medical reading from Smile Care.", "قراءة طبية من خبرة سمايل كير.")}</h1>
+        <div className="scmc-shell">
+          <Breadcrumbs
+            locale={locale}
+            items={[
+              { label: cmsText("Home", "الرئيسية"), path: "/" },
+              { label: cmsText("Blog", "المدونة"), path: "/blog" },
+            ]}
+          />
+          <div className="scmc-inner-hero__grid">
+            <div>
+              <p className="scmc-eyebrow">{cmsText("SMILE CARE BLOG", "المدونة")}</p>
+              <h1>{cmsText("Medical reading from Smile Care.", "قراءة طبية من خبرة سمايل كير.")}</h1>
+            </div>
+            <p>{cmsText("Medical insights from Smile Care to help you better understand your care and treatment options.", "مقالات ونصائح طبية من سمايل كير تساعدك على فهم خيارات العناية والعلاج بشكل أوضح.")}</p>
           </div>
-          <p>{cmsText("Medical insights from Smile Care to help you better understand your care and treatment options.", "مقالات ونصائح طبية من سمايل كير تساعدك على فهم خيارات العناية والعلاج بشكل أوضح.")}</p>
         </div>
       </section>
 

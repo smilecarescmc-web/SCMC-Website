@@ -165,9 +165,9 @@ export async function updateControlRoomUserPermissions(formData: FormData) {
 
 const singletonFields: Record<string, string[]> = {
   siteSettings: ['phone','whatsapp','email','addressEn','addressAr','workingHoursEn','workingHoursAr','googleMapsUrl','gtmId','ga4Id','googleAdsConversionId','googleAdsConversionLabel','metaPixelId','clinicNameEn','clinicNameAr','licenseNumber','headerCtaEn','headerCtaAr','footerCtaEn','footerCtaAr','seoTitleEn','seoTitleAr','seoDescriptionEn','seoDescriptionAr'],
-  homePage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','primaryCtaEn','secondaryCtaEn','primaryCtaAr','secondaryCtaAr'],
-  aboutPage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','storyEn','storyAr','missionEn','missionAr','visionEn','visionAr'],
-  contactPage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','formHeadingEn','formHeadingAr'],
+  homePage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','primaryCtaEn','secondaryCtaEn','primaryCtaAr','secondaryCtaAr','seoTitleEn','seoTitleAr','seoDescriptionEn','seoDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'],
+  aboutPage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','storyEn','storyAr','missionEn','missionAr','visionEn','visionAr','seoTitleEn','seoTitleAr','seoDescriptionEn','seoDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'],
+  contactPage: ['eyebrowEn','headlineEn','subheadlineEn','eyebrowAr','headlineAr','subheadlineAr','formHeadingEn','formHeadingAr','seoTitleEn','seoTitleAr','seoDescriptionEn','seoDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'],
 }
 
 export async function saveSingleton(formData: FormData) {
@@ -225,6 +225,8 @@ const catalogFields: Record<string, string[]> = {
   post: ['titleEn','titleAr','excerptEn','categories','categoriesAr','date','isActive'],
 }
 
+const seoObjectFields = ['metaTitleEn','metaTitleAr','metaDescriptionEn','metaDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'] as const
+
 export async function saveCatalogItem(formData: FormData) {
   const kind = safeText(formData.get('kind'), 24)
   const permission = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : kind === 'post' ? 'articles' : null
@@ -235,7 +237,7 @@ export async function saveCatalogItem(formData: FormData) {
   const allowed = catalogFields[kind]
   if (!allowed || !id || id.length > 128) throw new Error('Invalid content item.')
   const expectedType = kind === 'post' ? 'post' : kind
-  const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn}', {id, type: expectedType}, {cache: 'no-store'})
+  const existing = await sanity.withConfig({perspective: 'raw'}).fetch<any>('*[_id == $id && _type == $type][0]{_id,_type,nameEn,titleEn,seo}', {id, type: expectedType}, {cache: 'no-store'})
   if (!existing) throw new Error('Content item not found.')
   const patch: Record<string, unknown> = {}
   for (const field of allowed) {
@@ -246,6 +248,17 @@ export async function saveCatalogItem(formData: FormData) {
     else if (field === 'isActive') patch[field] = value === 'true'
     else if (field === 'categories' || field === 'categoriesAr') patch[field] = value.split(',').map((entry) => entry.trim()).filter(Boolean).slice(0, 30)
     else patch[field] = value
+  }
+  if (kind === 'service' || kind === 'post') {
+    const seoUpdates: Record<string, string> = {}
+    for (const seoField of seoObjectFields) {
+      const formKey = `seo.${seoField}`
+      if (!formData.has(formKey)) continue
+      seoUpdates[seoField] = safeText(formData.get(formKey), seoField.includes('Description') ? 1000 : 500)
+    }
+    if (Object.keys(seoUpdates).length > 0) {
+      patch.seo = {...(existing.seo && typeof existing.seo === 'object' ? existing.seo : {}), ...seoUpdates}
+    }
   }
   if (kind === 'doctor' || kind === 'service' || kind === 'post') {
     const fileField = kind === 'post' ? 'featuredImage' : 'image'

@@ -48,10 +48,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     : localizedTitle + " | Smile Care";
   const metadataTitle = (locale === "ar" ? article.seo?.metaTitleAr : article.seo?.metaTitleEn) || fallbackTitle;
   const metadataDescription = (locale === "ar" ? article.seo?.metaDescriptionAr : article.seo?.metaDescriptionEn) || excerpt(content);
+  const primaryKw = locale === "ar" ? article.seo?.primaryKeywordAr : article.seo?.primaryKeywordEn;
+  const secondaryKw = locale === "ar" ? article.seo?.secondaryKeywordsAr : article.seo?.secondaryKeywordsEn;
+  const keywords = [
+    ...(primaryKw ? [primaryKw] : []),
+    ...(Array.isArray(secondaryKw) ? secondaryKw : typeof secondaryKw === "string" ? secondaryKw.split(",").map((k) => k.trim()).filter(Boolean) : []),
+  ];
 
   return getScmcMetadata({
     title: metadataTitle,
     description: metadataDescription,
+    keywords: keywords.length > 0 ? keywords : undefined,
     canonicalLocale: locale === "ar" && !hasArabic ? "en" : locale,
     includeArabicAlternate: hasArabic,
     index: locale !== "ar" || hasArabic,

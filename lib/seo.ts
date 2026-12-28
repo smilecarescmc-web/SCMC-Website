@@ -152,17 +152,20 @@ function getCopy(path: string, locale: Locale): { title: string; description: st
 export async function getScmcMetadata(overrides: {
   title?: string;
   description?: string;
+  keywords?: readonly string[];
+  pathOverride?: string;
   canonicalLocale?: Locale;
   includeArabicAlternate?: boolean;
   index?: boolean;
 } = {}): Promise<Metadata> {
   const requestHeaders = await headers();
   const locale: Locale = requestHeaders.get("x-scmc-locale") === "ar" ? "ar" : "en";
-  const path = normalizePath(requestHeaders.get("x-scmc-path") || "/");
+  const path = normalizePath(overrides.pathOverride || requestHeaders.get("x-scmc-path") || "/");
   const copy = getCopy(path, locale);
   let singletonTitle: string | undefined;
   let singletonDescription: string | undefined;
   let singletonOgImage: string | undefined;
+  let singletonKeywords: string[] = [];
   try {
     const content = await getDraftAwareSiteContent();
     const page = path === "/" ? content.homePage : path === "/about" ? content.aboutPage : path === "/contact" ? content.contactPage : null;
@@ -170,12 +173,20 @@ export async function getScmcMetadata(overrides: {
     const suffix = locale === "ar" ? "Ar" : "En";
     const pageTitle = page?.[`seoTitle${suffix}`];
     const pageDescription = page?.[`seoDescription${suffix}`];
+    const pagePrimaryKw = page?.[`primaryKeyword${suffix}`];
+    const pageSecondaryKw = page?.[`secondaryKeywords${suffix}`];
     const defaultTitle = settings?.[`seoTitle${suffix}`];
     const defaultDescription = settings?.[`seoDescription${suffix}`];
     if (typeof pageTitle === "string" && pageTitle) singletonTitle = pageTitle;
     else if (path === "/" && typeof defaultTitle === "string" && defaultTitle) singletonTitle = defaultTitle;
     if (typeof pageDescription === "string" && pageDescription) singletonDescription = pageDescription;
     else if (path === "/" && typeof defaultDescription === "string" && defaultDescription) singletonDescription = defaultDescription;
+    if (typeof pagePrimaryKw === "string" && pagePrimaryKw.trim()) singletonKeywords.push(pagePrimaryKw.trim());
+    if (typeof pageSecondaryKw === "string" && pageSecondaryKw.trim()) {
+      singletonKeywords.push(...pageSecondaryKw.split(",").map((k) => k.trim()).filter(Boolean));
+    } else if (Array.isArray(pageSecondaryKw)) {
+      singletonKeywords.push(...pageSecondaryKw.filter((k): k is string => typeof k === "string" && Boolean(k.trim())));
+    }
     const pageImage = page?.[`ogImage${suffix}Url`];
     const settingsImage = settings?.[`ogImage${suffix}Url`];
     if (typeof pageImage === "string" && pageImage) singletonOgImage = pageImage;
@@ -185,6 +196,7 @@ export async function getScmcMetadata(overrides: {
   }
   const title = overrides.title || singletonTitle || copy.title;
   const description = overrides.description || singletonDescription || copy.description;
+  const mergedKeywords = [...new Set([...(overrides.keywords || []), ...singletonKeywords])];
   const openGraphImages = singletonOgImage
     ? [{url: singletonOgImage, width: 1200, height: 630, alt: locale === "ar" ? "مركز سمايل كير الطبي — رأس الخيمة" : "Smile Care Medical Center — Ras Al Khaimah"}]
     : [{url: "/opengraph-image", width: 1200, height: 630, alt: locale === "ar" ? "مركز سمايل كير الطبي — رأس الخيمة" : "Smile Care Medical Center — Ras Al Khaimah"}];
@@ -203,6 +215,7 @@ export async function getScmcMetadata(overrides: {
     metadataBase: new URL(SITE_ORIGIN),
     title,
     description,
+    ...(mergedKeywords.length > 0 ? { keywords: mergedKeywords } : {}),
     alternates: {
       canonical,
       languages: {

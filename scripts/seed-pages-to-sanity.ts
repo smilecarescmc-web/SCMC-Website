@@ -1,4 +1,4 @@
-import {loadEnvConfig} from '@next/env'
+﻿import {loadEnvConfig} from '@next/env'
 import {createClient} from 'next-sanity'
 import ts from 'typescript'
 import {readdir, readFile} from 'node:fs/promises'
@@ -118,10 +118,10 @@ const seedDocuments: Array<Record<string, unknown> & {_id: string; _type: string
     addressAr: 'برج حمد، شارع 14B، الطابق الميزانين، النخيل، رأس الخيمة، الإمارات',
     workingHoursEn: 'Saturday – Friday · 09:00 AM – 09:00 PM',
     workingHoursAr: 'السبت – الجمعة · 09:00 صباحاً – 09:00 مساءً',
-    headerNavEn: ['Home', 'Services', 'Doctors', 'About', 'Journal', 'Contact'],
+    headerNavEn: ['Home', 'Services', 'Doctors', 'About', 'Blog', 'Contact'],
     headerNavAr: ['الرئيسية', 'الخدمات', 'الأطباء', 'من نحن', 'المدونة', 'تواصل معنا'],
     headerCtaEn: 'Book appointment', headerCtaAr: 'احجز موعداً',
-    footerNavEn: ['Explore', 'About', 'Doctors', 'Services', 'Journal', 'FAQs', 'Clinic gallery', 'Events', 'Privacy policy', 'Contact'],
+    footerNavEn: ['Explore', 'About', 'Doctors', 'Services', 'Blog', 'FAQs', 'Clinic gallery', 'Events', 'Privacy policy', 'Contact'],
     footerNavAr: ['استكشف', 'من نحن', 'الأطباء', 'الخدمات', 'المدونة', 'الأسئلة الشائعة', 'معرض العيادة', 'الفعاليات', 'سياسة الخصوصية', 'تواصل معنا'],
     footerCtaEn: 'Request appointment', footerCtaAr: 'طلب موعد',
     seoTitleEn: 'Dental & Medical Center in Ras Al Khaimah | Smile Care',

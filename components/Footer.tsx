@@ -37,7 +37,11 @@ export function Footer() {
   const developerUrl = settingText("developerUrl", "https://7z-magic.com");
   const address = settingText(ar ? "addressAr" : "addressEn", ar ? "برج حمد، شارع 14B، الطابق الميزانين، النخيل، رأس الخيمة، الإمارات" : clinic.address);
   const footerNav = (ar ? settings?.footerNavAr : settings?.footerNavEn) as string[] | undefined;
-  const footerLabel = (index: number, english: string, arabic: string) => footerNav?.[index] || cmsText(english, arabic);
+  // Content saved before the "Journal" -> "Blog" rename may still hold the old label.
+  const footerLabel = (index: number, english: string, arabic: string) => {
+    const override = footerNav?.[index];
+    return override && override.trim().toLowerCase() !== "journal" ? override : cmsText(english, arabic);
+  };
 
   return (
     <footer className="scmc-footer">
@@ -54,7 +58,7 @@ export function Footer() {
           <Link href={href("/about")}>{footerLabel(1, "About", "من نحن")}</Link>
           <Link href={href("/doctors")}>{footerLabel(2, "Doctors", "الأطباء")}</Link>
           <Link href={href("/services")}>{footerLabel(3, "Services", "الخدمات")}</Link>
-          <Link href={href("/blog")}>{footerLabel(4, "Journal", "المدونة")}</Link>
+          <Link href={href("/blog")}>{footerLabel(4, "Blog", "المدونة")}</Link>
           <Link href={href("/faqs")}>{footerLabel(5, "FAQs", "الأسئلة الشائعة")}</Link>
           <Link href={href("/clinic-gallery")}>{footerLabel(6, "Clinic gallery", "معرض العيادة")}</Link>
           <Link href={href("/events")}>{footerLabel(7, "Events", "الفعاليات")}</Link>

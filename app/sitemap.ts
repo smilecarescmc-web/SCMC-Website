@@ -1,5 +1,7 @@
 ﻿import type { MetadataRoute } from "next";
 import { client } from "@/sanity/lib/client";
+import { departments } from "@/lib/departments";
+import { treatmentPath, treatments } from "@/lib/treatments";
 
 const BASE_URL = "https://smilecare.ae";
 
@@ -40,9 +42,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {next: {revalidate: 300}},
   ).catch(() => [[], [], []] as [SitemapDoc[], SitemapDoc[], SitemapDoc[]]);
 
+  const servicePaths = new Set<string>([
+    ...departments.map((department) => department.route),
+    ...services.map((service) => (service.slug.startsWith("/") ? service.slug : `/services/${service.slug}`)),
+  ]);
+
   const routes: SitemapRoute[] = [
     ...baseRoutes.map((path) => ({ path, hasArabic: true })),
-    ...services.map((service) => ({ path: service.slug.startsWith('/') ? service.slug : `/services/${service.slug}`, lastModified: service.updatedAt ? new Date(service.updatedAt) : undefined, hasArabic: true })),
+    ...[...servicePaths].map((path) => {
+      const match = services.find((service) => (service.slug.startsWith("/") ? service.slug : `/services/${service.slug}`) === path);
+      return { path, lastModified: match?.updatedAt ? new Date(match.updatedAt) : undefined, hasArabic: true };
+    }),
+    ...treatments.map((treatment) => ({ path: treatmentPath(treatment), hasArabic: true })),
     ...doctors.map((doctor) => ({ path: "/doctors/" + doctor.slug, lastModified: doctor.updatedAt ? new Date(doctor.updatedAt) : undefined, hasArabic: true })),
     ...blogPosts.map((article) => ({
       path: "/blog/" + article.slug,

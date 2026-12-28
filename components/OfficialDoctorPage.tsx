@@ -8,6 +8,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useScmcLocale } from "@/lib/locale-client";
 import { ScmcFrame } from "@/components/ScmcFrame";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { officialDoctors } from "@/lib/officialDoctors";
 import type { SanityDoctor } from "@/sanity/lib/fetchers";
 
@@ -44,7 +45,7 @@ export function OfficialDoctorPage({
   initialDoctor?: SanityDoctor | null;
 }) {
   const cmsText = useCmsText();
-  const { ar, href } = useScmcLocale();
+  const { ar, locale, href } = useScmcLocale();
 
   const summaryFallback = useMemo<Doctor | null>(() => {
     if (initialDoctor) {
@@ -122,7 +123,16 @@ export function OfficialDoctorPage({
   return (
     <ScmcFrame>
       <section className="scmc-profile-hero">
-        <div className="scmc-shell scmc-profile-hero__grid">
+        <div className="scmc-shell">
+          <Breadcrumbs
+            locale={locale}
+            items={[
+              { label: cmsText("Home", "الرئيسية"), path: "/" },
+              { label: cmsText("Doctors", "الأطباء"), path: "/doctors" },
+              { label: name, path: `/doctors/${doctor.slug}` },
+            ]}
+          />
+          <div className="scmc-profile-hero__grid">
           <figure className="scmc-profile-hero__media">
             <Image src={doctor.image} alt={name} fill sizes="(max-width: 820px) 100vw, 42vw" priority className="scmc-profile-portrait" />
           </figure>
@@ -142,6 +152,7 @@ export function OfficialDoctorPage({
               <span>MOHAP 5080</span>
               <span>{cmsText("RAS AL KHAIMAH", "رأس الخيمة")}</span>
             </div>
+          </div>
           </div>
         </div>
       </section>

@@ -56,9 +56,13 @@ const bilingualItems = (name: string, title: string) => defineField({
 const seo = [
   t('seoTitleEn', 'SEO Title (EN)', 'string'),
   t('seoDescriptionEn', 'SEO Description (EN)'),
+  t('primaryKeywordEn', 'Primary Keyword (EN)', 'string'),
+  t('secondaryKeywordsEn', 'Secondary Keywords (EN)', 'string'),
   image('ogImageEn', 'Open Graph Image (EN)'),
   t('seoTitleAr', 'SEO Title (AR)', 'string'),
   t('seoDescriptionAr', 'SEO Description (AR)'),
+  t('primaryKeywordAr', 'Primary Keyword (AR)', 'string'),
+  t('secondaryKeywordsAr', 'Secondary Keywords (AR)', 'string'),
   image('ogImageAr', 'Open Graph Image (AR)'),
 ]
 

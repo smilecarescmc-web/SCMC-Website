@@ -137,7 +137,7 @@ const reviewsAr = [
 const carePillarsEn = [
   {
     title: "Comprehensive Health Solutions",
-    body: "experienced team with 15 years of expertise in dental care, family medicine, beauty and dermatology, orthopedics, and health and wellness services.",
+    body: "experienced team with 20 years of expertise in dental care, family medicine, beauty and dermatology, orthopedics, and health and wellness services.",
     Icon: Heart,
   },
   {
@@ -160,7 +160,7 @@ const carePillarsEn = [
 const carePillarsAr = [
   {
     title: "حلول صحية شاملة",
-    body: "فريق ذو خبرة يمتلك 15 عامًا من الخبرة في رعاية الأسنان وطب الأسرة والجمال والجلدية وطب العظام وخدمات الصحة والعافية",
+    body: "فريق ذو خبرة يمتلك 20 عاماً من الخبرة في رعاية الأسنان وطب الأسرة والجمال والجلدية وطب العظام وخدمات الصحة والعافية.",
     Icon: Heart,
   },
   {

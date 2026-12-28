@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useScmcLocale, stripLocale, localePath } from "@/lib/locale-client";
+import { ServicesNavMenu } from "@/components/ServicesNavMenu";
 
 export function SCMCHeaderV10() {
   const cmsText = useCmsText();
@@ -53,8 +54,10 @@ export function SCMCHeaderV10() {
         services: cmsText("Services", "الخدمات"),
         doctors: cmsText("Doctors", "الأطباء"),
         about: cmsText("About", "من نحن"),
-        blog: cmsText("Journal", "المدونة"),
+        blog: cmsText("Blog", "المدونة"),
         contact: cmsText("Contact", "تواصل معنا"),
+        allServices: cmsText("View all services", "عرض جميع الخدمات"),
+        servicesMenu: cmsText("Toggle submenu", "فتح قائمة الخدمات"),
         book: settingText("headerCtaAr", cmsText("Book appointment", "احجز موعداً")),
         navigation: cmsText("Primary navigation", "التنقل الرئيسي"),
         theme: theme === "dark" ? cmsText("Light mode", "الوضع الفاتح") : cmsText("Dark mode", "الوضع الداكن"),
@@ -64,20 +67,24 @@ export function SCMCHeaderV10() {
         services: cmsText("Services", "الخدمات"),
         doctors: cmsText("Doctors", "الأطباء"),
         about: cmsText("About", "من نحن"),
-        blog: cmsText("Journal", "المدونة"),
+        blog: cmsText("Blog", "المدونة"),
         contact: cmsText("Contact", "تواصل معنا"),
+        allServices: cmsText("View all services", "عرض جميع الخدمات"),
+        servicesMenu: cmsText("Toggle submenu", "فتح قائمة الخدمات"),
         book: settingText("headerCtaEn", cmsText("Book appointment", "احجز موعداً")),
         navigation: cmsText("Primary navigation", "التنقل الرئيسي"),
         theme: theme === "dark" ? cmsText("Light mode", "الوضع الفاتح") : cmsText("Dark mode", "الوضع الداكن"),
       };
 
   const navOverrides = (ar ? siteSettings?.headerNavAr : siteSettings?.headerNavEn) as string[] | undefined;
+  // Content saved before the "Journal" -> "Blog" rename may still hold the old label.
+  const blogOverride = navOverrides?.[4] && navOverrides[4].trim().toLowerCase() !== "journal" ? navOverrides[4] : undefined;
   const navItems = [
     ["/", navOverrides?.[0] || labels.home],
     ["/services", navOverrides?.[1] || labels.services],
     ["/doctors", navOverrides?.[2] || labels.doctors],
     ["/about", navOverrides?.[3] || labels.about],
-    ["/blog", navOverrides?.[4] || labels.blog],
+    ["/blog", blogOverride || labels.blog],
     ["/contact", navOverrides?.[5] || labels.contact],
   ] as const;
 
@@ -88,15 +95,27 @@ export function SCMCHeaderV10() {
       </Link>
 
       <nav className="scmc-header__nav" aria-label={labels.navigation}>
-        {navItems.map(([path, label]) => (
-          <Link
-            key={path}
-            className={base === path || (path !== "/" && base.startsWith(path)) ? "is-active" : ""}
-            href={href(path)}
-          >
-            {label}
-          </Link>
-        ))}
+        {navItems.map(([path, label]) => {
+          const active = base === path || (path !== "/" && base.startsWith(path));
+          if (path === "/services") {
+            return (
+              <ServicesNavMenu
+                key={path}
+                label={label}
+                active={active}
+                ar={ar}
+                href={href}
+                allLabel={labels.allServices}
+                toggleLabel={labels.servicesMenu}
+              />
+            );
+          }
+          return (
+            <Link key={path} className={active ? "is-active" : ""} href={href(path)}>
+              {label}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="scmc-header__actions">

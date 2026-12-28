@@ -1,11 +1,13 @@
 "use client";
 import { useCmsText } from "@/components/CmsContent";
 
-
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ScmcFrame } from "@/components/ScmcFrame";
-import { MediaImage } from "@/components/MediaImage";
+import { ServiceCardImage } from "@/components/ServiceCardImage";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { getDepartment } from "@/lib/departments";
+import { trackServiceClick } from "@/lib/analytics";
 import { scmcResolvedMedia } from "@/lib/scmcResolvedMedia";
 import { useScmcLocale } from "@/lib/locale-client";
 import type { SanityService } from "@/sanity/lib/fetchers";
@@ -33,25 +35,46 @@ function fallbackMedia(key: string) {
 
 export function ServicesClientView({ services }: { services: SanityService[] }) {
   const cmsText = useCmsText();
-  const { ar, href } = useScmcLocale();
+  const { ar, locale, href } = useScmcLocale();
 
   return (
     <ScmcFrame>
       <section className="scmc-inner-hero">
-        <div className="scmc-shell scmc-inner-hero__grid">
-          <div>
-            <p className="scmc-eyebrow">{cmsText("SERVICES", "الخدمات")}</p>
-            <h1>{cmsText("Six departments, one patient experience.", "ستة أقسام، وتجربة مريض واحدة.")}</h1>
+        <div className="scmc-shell">
+          <Breadcrumbs
+            locale={locale}
+            items={[
+              { label: cmsText("Home", "الرئيسية"), path: "/" },
+              { label: cmsText("Services", "الخدمات"), path: "/services" },
+            ]}
+          />
+          <div className="scmc-inner-hero__grid">
+            <div>
+              <p className="scmc-eyebrow">{cmsText("SERVICES · RAS AL KHAIMAH", "الخدمات · رأس الخيمة")}</p>
+              <h1>
+                {cmsText(
+                  "Dental, Dermatology, Aesthetics, Laser & Laboratory Services in Ras Al Khaimah",
+                  "خدمات الأسنان والجلدية والتجميل والليزر والمختبر في رأس الخيمة"
+                )}
+              </h1>
+              <p className="scmc-hero-subtitle">
+                {cmsText("Six departments, one patient experience.", "ستة أقسام، وتجربة مريض واحدة.")}
+              </p>
+            </div>
+            <p>
+              {cmsText(
+                "A coordinated medical experience bringing dentistry, dermatology, aesthetics, laser and laboratory care together in one calm environment.",
+                "تجربة موحدة تجمع طب الأسنان والجلدية والتجميل والليزر والمختبر ضمن بيئة هادئة ومنظمة."
+              )}
+            </p>
           </div>
-          <p>
-            {cmsText("A coordinated medical experience bringing dentistry, dermatology, aesthetics, laser and laboratory care together in one calm environment.", "تجربة موحدة تجمع طب الأسنان والجلدية والتجميل والليزر والمختبر ضمن بيئة هادئة ومنظمة.")}
-          </p>
         </div>
       </section>
 
       <section className="scmc-section scmc-section--soft">
         <div className="scmc-shell scmc-service-catalogue">
           {services.map((service, index) => {
+            const dept = getDepartment(service.key);
             const fallbackAr = arFallbackCopy[service.key] || {
               title: service.title,
               kicker: service.kicker,
@@ -60,13 +83,32 @@ export function ServicesClientView({ services }: { services: SanityService[] }) 
             const title = ar ? service.titleAr || fallbackAr.title : service.title;
             const kicker = ar ? service.kickerAr || fallbackAr.kicker : service.kicker;
             const description = ar ? service.descriptionAr || fallbackAr.description : service.description;
-            const imageSrc = service.image || fallbackMedia(service.key);
+            const imageSrc = service.image || dept?.image || fallbackMedia(service.key);
+            const imageAlt = dept ? dept.imageAlt[locale] : `${title} — Smile Care Medical Center`;
 
             return (
-              <Link href={href(service.route)} className="scmc-service-row" key={service.key}>
+              <Link
+                href={href(service.route)}
+                className="scmc-service-row"
+                key={service.key}
+                onClick={() =>
+                  trackServiceClick({
+                    service_slug: service.key,
+                    locale,
+                    page_path: `/${locale}/services`,
+                    target_path: `/${locale}${service.route}`,
+                  })
+                }
+              >
                 <div className="scmc-service-row__index">{String(service.index || index + 1).padStart(2, "0")}</div>
                 <div className="scmc-service-row__media">
-                  <MediaImage src={imageSrc} alt={title} className="scmc-media-cover" />
+                  <ServiceCardImage
+                    src={imageSrc}
+                    alt={imageAlt}
+                    sizes="(max-width: 640px) 100vw, (max-width: 860px) 170px, 230px"
+                    priority={index < 2}
+                    className="scmc-media-cover"
+                  />
                 </div>
                 <div className="scmc-service-row__copy">
                   <span>{kicker}</span>

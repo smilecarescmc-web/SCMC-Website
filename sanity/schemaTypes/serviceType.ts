@@ -191,6 +191,10 @@ export const serviceType = defineType({
       defineField({name: 'metaTitleAr', title: 'Meta Title (AR)', type: 'string', fieldset: 'arabic', components: {input: ArabicInput}}),
       defineField({name: 'metaDescriptionEn', title: 'Meta Description (EN)', type: 'text', fieldset: 'english'}),
       defineField({name: 'metaDescriptionAr', title: 'Meta Description (AR)', type: 'text', fieldset: 'arabic', components: {input: ArabicInput}}),
+      defineField({name: 'primaryKeywordEn', title: 'Primary Keyword (EN)', type: 'string', fieldset: 'english'}),
+      defineField({name: 'primaryKeywordAr', title: 'Primary Keyword (AR)', type: 'string', fieldset: 'arabic', components: {input: ArabicInput}}),
+      defineField({name: 'secondaryKeywordsEn', title: 'Secondary Keywords (EN)', type: 'string', description: 'Comma-separated target keywords.', fieldset: 'english'}),
+      defineField({name: 'secondaryKeywordsAr', title: 'Secondary Keywords (AR)', type: 'string', description: 'كلمات مفتاحية ثانوية مفصولة بفواصل.', fieldset: 'arabic', components: {input: ArabicInput}}),
     ]}),
   ],
   preview: {

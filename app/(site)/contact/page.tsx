@@ -3,19 +3,26 @@ import { useCmsImage, useCmsText } from "@/components/CmsContent";
 import { useCmsContent } from "@/components/CmsContent";
 
 
-import { Clock3, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Clock3, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { AppointmentForm } from "@/components/AppointmentForm";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ScmcFrame } from "@/components/ScmcFrame";
-import { MediaImage } from "@/components/MediaImage";
+import { ServiceCardImage } from "@/components/ServiceCardImage";
 import { clinic } from "@/lib/scmcFullData";
 import { scmcResolvedMedia } from "@/lib/scmcResolvedMedia";
 import { useScmcLocale } from "@/lib/locale-client";
+
+const MAP_QUERY = encodeURIComponent(
+  "Smile Care Medical Center, Hamad Tower, 14B St, Mezzanine Floor, Al Nakheel, Ras Al Khaimah, UAE"
+);
+const MAP_EMBED_URL = `https://www.google.com/maps?q=${MAP_QUERY}&output=embed`;
+const MAP_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${MAP_QUERY}`;
 
 export default function ContactPage() {
   const cmsText = useCmsText();
   const siteSettings = useCmsContent()?.siteSettings;
   const contactImage = useCmsImage('contactPage', 'contactImage', scmcResolvedMedia.clinic.contact);
-  const { ar } = useScmcLocale();
+  const { ar, locale } = useScmcLocale();
   const settingText = (field: string, fallback: string) => typeof siteSettings?.[field] === "string" ? siteSettings[field] as string : fallback;
   const phone = settingText("phone", clinic.phoneDisplay);
   const phoneNumber = phone.replace(/\D/g, "");
@@ -24,6 +31,8 @@ export default function ContactPage() {
   const email = settingText("email", clinic.email);
   const address = settingText(ar ? "addressAr" : "addressEn", ar ? "برج حمد، شارع 14B، الطابق الميزانين، النخيل، رأس الخيمة، الإمارات العربية المتحدة" : clinic.address);
   const hours = settingText(ar ? "workingHoursAr" : "workingHoursEn", ar ? "السبت – الجمعة · 09:00 صباحاً – 09:00 مساءً" : clinic.hours);
+  const customMapUrl = settingText("googleMapsUrl", "").trim();
+  const directionsUrl = customMapUrl && /^https?:\/\//i.test(customMapUrl) ? customMapUrl : MAP_DIRECTIONS_URL;
 
   const details = [
     { icon: Phone, label: cmsText("Phone", "الهاتف"), value: phone, href: `tel:${phoneNumber}`, ltr: true },
@@ -35,20 +44,35 @@ export default function ContactPage() {
   return (
     <ScmcFrame>
       <section className="scmc-inner-hero">
-        <div className="scmc-shell scmc-inner-hero__grid">
-          <div>
-            <p className="scmc-eyebrow">{cmsText("CONTACT", "تواصل معنا")}</p>
-            <h1>{cmsText("Start with a conversation.", "ابدأ بمحادثة.")}</h1>
+        <div className="scmc-shell">
+          <Breadcrumbs
+            locale={locale}
+            items={[
+              { label: cmsText("Home", "الرئيسية"), path: "/" },
+              { label: cmsText("Contact", "تواصل معنا"), path: "/contact" },
+            ]}
+          />
+          <div className="scmc-inner-hero__grid">
+            <div>
+              <p className="scmc-eyebrow">{cmsText("CONTACT", "تواصل معنا")}</p>
+              <h1>{cmsText("Start with a conversation.", "ابدأ بمحادثة.")}</h1>
+            </div>
+            <p>{cmsText("Call, message the team on WhatsApp, or send an appointment request below.", "اتصل بنا أو راسل الفريق عبر واتساب أو أرسل طلب موعد من النموذج أدناه.")}</p>
           </div>
-          <p>{cmsText("Call, message the team on WhatsApp, or send an appointment request below.", "اتصل بنا أو راسل الفريق عبر واتساب أو أرسل طلب موعد من النموذج أدناه.")}</p>
         </div>
       </section>
 
       <section className="scmc-section">
         <div className="scmc-shell scmc-contact-layout">
           <div className="scmc-contact-stack">
-            <figure className="scmc-contact-photo">
-              <MediaImage src={contactImage} alt="Smile Care Medical Center" className="scmc-media-cover" />
+            <figure className="scmc-contact-photo" style={{ position: "relative" }}>
+              <ServiceCardImage
+                src={contactImage}
+                alt={cmsText("Smile Care Medical Center in Al Nakheel, Ras Al Khaimah", "مركز سمايل كير الطبي في النخيل، رأس الخيمة")}
+                sizes="(max-width: 860px) 100vw, 48vw"
+                priority
+                className="scmc-media-cover"
+              />
             </figure>
 
             <div className="scmc-location-card">
@@ -57,7 +81,37 @@ export default function ContactPage() {
                 <span>{cmsText("LOCATION", "الموقع")}</span>
                 <h2>{cmsText("Al Nakheel · Ras Al Khaimah", "النخيل · رأس الخيمة")}</h2>
                 <p>{address}</p>
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="scmc-location-directions"
+                >
+                  <Navigation size={13} aria-hidden="true" />
+                  <span>{cmsText("Get Directions", "الاتجاهات على الخريطة")}</span>
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
               </div>
+            </div>
+
+            <div className="scmc-map-card">
+              <iframe
+                title={cmsText("Smile Care Medical Center Location Map", "خريطة موقع مركز سمايل كير الطبي")}
+                src={`${MAP_EMBED_URL}&hl=${ar ? "ar" : "en"}`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+              <a
+                href={directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="scmc-map-card__overlay"
+              >
+                <Navigation size={14} aria-hidden="true" />
+                <span>{cmsText("Open in Google Maps", "فتح في خرائط جوجل")}</span>
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
             </div>
 
             <div className="scmc-contact-list">

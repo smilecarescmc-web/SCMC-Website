@@ -10,7 +10,10 @@ import { DoctorsScrollDiscovery } from "@/components/DoctorsScrollDiscovery";
 import { HeroVideo } from "@/components/HeroVideo";
 import { HomeWhyStandOut, HomeFaq, HomeReviews, HomeCarePillars, HomeSpecialDiscounts } from "@/components/HomeLegacySections";
 import { MediaImage } from "@/components/MediaImage";
+import { ServiceCardImage } from "@/components/ServiceCardImage";
 import { ClinicNumbers } from "@/components/ClinicNumbers";
+import { getDepartment } from "@/lib/departments";
+import { trackServiceClick } from "@/lib/analytics";
 import { services } from "@/lib/scmcFullData";
 import { scmcResolvedMedia } from "@/lib/scmcResolvedMedia";
 import { useScmcLocale } from "@/lib/locale-client";
@@ -38,7 +41,7 @@ function serviceMedia(key: (typeof services)[number]["key"]) {
 export default function HomePage() {
   const cmsText = useCmsText();
   const storyImage = useCmsImage('homePage', 'storyImage', scmcResolvedMedia.clinic.about);
-  const { ar, href } = useScmcLocale();
+  const { ar, locale, href } = useScmcLocale();
 
   return (
     <ScmcFrame>
@@ -48,7 +51,10 @@ export default function HomePage() {
         <div className="scmc-shell scmc-hero__content">
           <div className="scmc-hero__copy">
             <p className="scmc-eyebrow">{cmsText("SMILE CARE MEDICAL CENTER · RAS AL KHAIMAH", "مركز سمايل كير الطبي · رأس الخيمة")}</p>
-            <h1>{cmsText("Medical care that feels calmer, refined and more personal.", "رعاية طبية أهدأ، أرقى، وأكثر قرباً من المريض.")}</h1>
+            <h1>{cmsText("Dental, Dermatology & Aesthetic Clinic in Ras Al Khaimah", "عيادة أسنان وجلدية وتجميل في رأس الخيمة")}</h1>
+            <p className="scmc-hero__tagline">
+              {cmsText("Medical care that feels calmer, refined and more personal.", "رعاية طبية أهدأ، أرقى، وأكثر قرباً من المريض.")}
+            </p>
             <p className="scmc-hero__lede">
               {cmsText("Dentistry, dermatology, aesthetics, laser and laboratory care come together in one multidisciplinary experience designed around comfort and trust.", "يجمع سمايل كير طب الأسنان والجلدية والتجميل والليزر والمختبر ضمن تجربة طبية متعددة التخصصات صُممت حول الراحة والثقة.")}
             </p>
@@ -114,19 +120,40 @@ export default function HomePage() {
           </div>
 
           <div className="scmc-service-grid">
-            {services.map((service) => (
-              <Link href={href(service.route)} className="scmc-service-card" key={service.key}>
-                <div className="scmc-service-card__media">
-                  <MediaImage src={serviceMedia(service.key)} alt={ar ? arServices[service.key].title : service.title} className="scmc-media-cover" />
-                  <span>{service.index}</span>
-                </div>
-                <div className="scmc-service-card__body">
-                  <h3>{ar ? arServices[service.key].title : service.title}</h3>
-                  <p>{ar ? arServices[service.key].description : service.description}</p>
-                  <b>{cmsText("Explore service", "استكشف الخدمة")} <ArrowUpRight size={11} /></b>
-                </div>
-              </Link>
-            ))}
+            {services.map((service) => {
+              const dept = getDepartment(service.key);
+              const altText = dept ? dept.imageAlt[locale] : (ar ? arServices[service.key].title : service.title);
+              return (
+                <Link
+                  href={href(service.route)}
+                  className="scmc-service-card"
+                  key={service.key}
+                  onClick={() =>
+                    trackServiceClick({
+                      service_slug: service.key,
+                      locale,
+                      page_path: `/${locale}`,
+                      target_path: `/${locale}${service.route}`,
+                    })
+                  }
+                >
+                  <div className="scmc-service-card__media">
+                    <ServiceCardImage
+                      src={serviceMedia(service.key)}
+                      alt={altText}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1120px) 50vw, 33vw"
+                      className="scmc-media-cover"
+                    />
+                    <span>{service.index}</span>
+                  </div>
+                  <div className="scmc-service-card__body">
+                    <h3>{ar ? arServices[service.key].title : service.title}</h3>
+                    <p>{ar ? arServices[service.key].description : service.description}</p>
+                    <b>{cmsText("Explore service", "استكشف الخدمة")} <ArrowUpRight size={11} /></b>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>

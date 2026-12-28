@@ -48,6 +48,10 @@ export type SanityBlogPost = {
     metaTitleAr?: string
     metaDescriptionEn?: string
     metaDescriptionAr?: string
+    primaryKeywordEn?: string
+    primaryKeywordAr?: string
+    secondaryKeywordsEn?: string | string[]
+    secondaryKeywordsAr?: string | string[]
   }
 }
 
@@ -60,7 +64,16 @@ export type SanityService = Service & {
   nextEn?: string
   nextAr?: string
   bulletsAr?: string[]
-  seo?: {metaTitleEn?: string; metaTitleAr?: string; metaDescriptionEn?: string; metaDescriptionAr?: string}
+  seo?: {
+    metaTitleEn?: string
+    metaTitleAr?: string
+    metaDescriptionEn?: string
+    metaDescriptionAr?: string
+    primaryKeywordEn?: string
+    primaryKeywordAr?: string
+    secondaryKeywordsEn?: string | string[]
+    secondaryKeywordsAr?: string | string[]
+  }
 }
 
 const DEFAULT_REVALIDATE = 300 // ISR revalidation cadence in seconds

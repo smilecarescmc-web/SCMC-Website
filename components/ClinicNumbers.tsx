@@ -12,7 +12,7 @@ type ClinicNumbersProps = {
 
 const stats = [
   {
-    target: 44000,
+    target: 45000,
     suffix: "+",
     labelEn: "Smiles Delivered",
     labelAr: "ابتسامة صنعناها",
@@ -33,8 +33,8 @@ const stats = [
     Icon: BriefcaseMedical,
   },
   {
-    target: 18,
-    suffix: "+",
+    target: 20,
+    suffix: "",
     labelEn: "Years of Experience",
     labelAr: "عاماً من الخبرة",
     Icon: Star,
@@ -42,6 +42,10 @@ const stats = [
 ] as const;
 
 const numberFormatter = new Intl.NumberFormat("en-US");
+
+// Brand figures were unified to 45,000+ smiles and 20 years of experience.
+// Older CMS entries may still carry the superseded numbers, so they fall back to the unified values.
+const SUPERSEDED_STAT_VALUES: ReadonlySet<number> = new Set([44000, 18]);
 
 export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
   const cmsText = useCmsText();
@@ -174,8 +178,10 @@ export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
         <div className="scmc-numbers__grid" role="list">
           {stats.map(({ target: fallbackTarget, suffix: fallbackSuffix, labelEn, labelAr, Icon }, index) => {
             const entry = cmsStats?.[index];
-            const target = Number(entry?.value || fallbackTarget);
-            const suffix = String(entry?.suffix || fallbackSuffix);
+            const cmsTarget = Number(entry?.value);
+            const useCmsValue = Number.isFinite(cmsTarget) && cmsTarget > 0 && !SUPERSEDED_STAT_VALUES.has(cmsTarget);
+            const target = useCmsValue ? cmsTarget : fallbackTarget;
+            const suffix = useCmsValue ? String(entry?.suffix ?? fallbackSuffix) : fallbackSuffix;
             const englishLabel = String(entry?.labelEn || labelEn);
             const arabicLabel = String(entry?.labelAr || labelAr);
             return (

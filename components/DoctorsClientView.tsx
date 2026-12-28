@@ -6,24 +6,34 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ScmcFrame } from "@/components/ScmcFrame";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { useScmcLocale } from "@/lib/locale-client";
 import type { SanityDoctor } from "@/sanity/lib/fetchers";
 
 export function DoctorsClientView({ doctors }: { doctors: SanityDoctor[] }) {
   const cmsText = useCmsText();
-  const { ar, href } = useScmcLocale();
+  const { ar, locale, href } = useScmcLocale();
 
   return (
     <ScmcFrame>
       <section className="scmc-inner-hero">
-        <div className="scmc-shell scmc-inner-hero__grid">
-          <div>
-            <p className="scmc-eyebrow">{cmsText("MEDICAL TEAM", "الفريق الطبي")}</p>
-            <h1>{cmsText("Meet the people behind the care.", "تعرّفوا إلى الفريق الذي يقف خلف رعايتكم.")}</h1>
+        <div className="scmc-shell">
+          <Breadcrumbs
+            locale={locale}
+            items={[
+              { label: cmsText("Home", "الرئيسية"), path: "/" },
+              { label: cmsText("Doctors", "الأطباء"), path: "/doctors" },
+            ]}
+          />
+          <div className="scmc-inner-hero__grid">
+            <div>
+              <p className="scmc-eyebrow">{cmsText("MEDICAL TEAM", "الفريق الطبي")}</p>
+              <h1>{cmsText("Meet the people behind the care.", "تعرّفوا إلى الفريق الذي يقف خلف رعايتكم.")}</h1>
+            </div>
+            <p>
+              {cmsText("A multidisciplinary team spanning general and specialist dentistry, endodontics and oral surgery in one coordinated patient experience.", "فريق متعدد التخصصات يجمع طب الأسنان العام والتخصصي وعلاج الجذور وجراحة الفم ضمن تجربة مريض واحدة.")}
+            </p>
           </div>
-          <p>
-            {cmsText("A multidisciplinary team spanning general and specialist dentistry, endodontics and oral surgery in one coordinated patient experience.", "فريق متعدد التخصصات يجمع طب الأسنان العام والتخصصي وعلاج الجذور وجراحة الفم ضمن تجربة مريض واحدة.")}
-          </p>
         </div>
       </section>
 
@@ -38,8 +48,9 @@ export function DoctorsClientView({ doctors }: { doctors: SanityDoctor[] }) {
                   fill
                   sizes="(max-width: 680px) 50vw, (max-width: 1120px) 33vw, 25vw"
                   quality={58}
-                  loading="eager"
-                  fetchPriority={index < 4 ? "high" : "auto"}
+                  priority={index < 2}
+                  loading={index < 4 ? "eager" : "lazy"}
+                  fetchPriority={index < 2 ? "high" : "auto"}
                   className="scmc-doctor-portrait"
                 />
                 <span>{String(index + 1).padStart(2, "0")}</span>

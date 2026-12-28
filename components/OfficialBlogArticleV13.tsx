@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useCmsText } from "@/components/CmsContent";
 
 
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useScmcLocale } from "@/lib/locale-client";
 import { ScmcFrame } from "@/components/ScmcFrame";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 type Article = {
   slug: string;
@@ -75,7 +76,15 @@ export function OfficialBlogArticleV13({ article, related = [] }: { article: Art
     <ScmcFrame>
       <article className="scmc-article" data-scmc-no-translate="true">
         <div className="scmc-shell scmc-article__head">
-          <Link href={`/${locale}/blog`} className="scmc-profile-back">{cmsText("Back to journal", "العودة إلى المدونة")}</Link>
+          <Breadcrumbs
+            locale={locale}
+            items={[
+              { label: cmsText("Home", "الرئيسية"), path: "/" },
+              { label: cmsText("Blog", "المدونة"), path: "/blog" },
+              { label: title, path: `/blog/${article.slug}` },
+            ]}
+          />
+          <Link href={`/${locale}/blog`} className="scmc-profile-back">{cmsText("Back to blog", "العودة إلى المدونة")}</Link>
           <p className="scmc-eyebrow">{cmsText("SMILE CARE ARTICLE", "مقال سمايل كير")}</p>
           <h1>{title}</h1>
           <div className="scmc-article__meta">
