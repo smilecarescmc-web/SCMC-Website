@@ -137,6 +137,7 @@ export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
 
   return (
     <section
+      id="stats"
       ref={sectionRef}
       data-cinematic-static
       className={[

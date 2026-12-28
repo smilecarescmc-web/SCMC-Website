@@ -63,9 +63,21 @@ function DoctorPortrait({
   );
 }
 
-export function DoctorsScrollDiscovery() {
+export function DoctorsScrollDiscovery({
+  doctors,
+}: {
+  doctors?: readonly {
+    slug: string;
+    nameEn: string;
+    nameAr: string;
+    specialtyEn: string;
+    specialtyAr: string;
+    image: string;
+  }[];
+} = {}) {
   const cmsText = useCmsText();
   const { ar, href } = useScmcLocale();
+  const doctorList = doctors && doctors.length > 0 ? doctors : officialDoctors;
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const counterRef = useRef<HTMLSpanElement | null>(null);
@@ -100,7 +112,7 @@ export function DoctorsScrollDiscovery() {
       }
 
       if (progressRef.current) {
-        progressRef.current.style.transform = `scaleX(${(next + 1) / officialDoctors.length})`;
+        progressRef.current.style.transform = `scaleX(${(next + 1) / doctorList.length})`;
       }
     };
 
@@ -117,8 +129,8 @@ export function DoctorsScrollDiscovery() {
       track.style.transform = `translate3d(${x}px,0,0)`;
 
       const next = Math.min(
-        officialDoctors.length - 1,
-        Math.round(progress * (officialDoctors.length - 1))
+        doctorList.length - 1,
+        Math.round(progress * (doctorList.length - 1))
       );
 
       setActive(next);
@@ -137,7 +149,7 @@ export function DoctorsScrollDiscovery() {
         activeRef.current = 0;
         if (counterRef.current) counterRef.current.textContent = "01";
         if (progressRef.current) {
-          progressRef.current.style.transform = `scaleX(${1 / officialDoctors.length})`;
+          progressRef.current.style.transform = `scaleX(${1 / doctorList.length})`;
         }
         return;
       }
@@ -172,9 +184,9 @@ export function DoctorsScrollDiscovery() {
       section.style.removeProperty("height");
       track.style.removeProperty("transform");
     };
-  }, [ar]);
+  }, [ar, doctorList.length]);
 
-  const mobileDoctors = [...officialDoctors, ...officialDoctors];
+  const mobileDoctors = [...doctorList, ...doctorList];
 
   return (
     <section
@@ -193,7 +205,7 @@ export function DoctorsScrollDiscovery() {
             <div className="scmc-doctor-discovery__counter" aria-live="polite">
               <span ref={counterRef}>01</span>
               <i />
-              <span>{String(officialDoctors.length).padStart(2, "0")}</span>
+              <span>{String(doctorList.length).padStart(2, "0")}</span>
             </div>
             <Link href={href("/doctors")} className="scmc-text-link">
               {cmsText("All doctors", "جميع الأطباء")} <ArrowUpRight size={12} />
@@ -203,7 +215,7 @@ export function DoctorsScrollDiscovery() {
 
         <div className="scmc-shell scmc-doctor-discovery__viewport scmc-doctor-discovery__viewport--desktop">
           <div ref={trackRef} className="scmc-doctor-discovery__track">
-            {officialDoctors.map((doctor, index) => (
+            {doctorList.map((doctor, index) => (
               <Link
                 href={href(`/doctors/${doctor.slug}`)}
                 className={`scmc-doctor-discovery__card ${index === 0 ? "is-active" : ""}`}
@@ -233,7 +245,7 @@ export function DoctorsScrollDiscovery() {
         <div className="scmc-doctor-loop-shell">
           <div className={`scmc-doctor-loop ${mobilePaused ? "is-paused" : ""}`}>
             {mobileDoctors.map((doctor, index) => {
-              const originalIndex = index % officialDoctors.length;
+              const originalIndex = index % doctorList.length;
 
               return (
                 <article
@@ -276,7 +288,7 @@ export function DoctorsScrollDiscovery() {
         <div className="scmc-shell scmc-doctor-discovery__progress" aria-hidden="true">
           <span
             ref={progressRef}
-            style={{ transform: `scaleX(${1 / officialDoctors.length})` }}
+            style={{ transform: `scaleX(${1 / doctorList.length})` }}
           />
         </div>
       </div>

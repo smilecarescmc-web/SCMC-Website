@@ -1,7 +1,7 @@
 import type {Metadata} from 'next'
 import {PageHeading, SingletonEditor} from '../ControlRoomModules'
 import {PageSectionsManager} from '../PageSectionsManager'
-import {getControlRoomSingleton} from '@/sanity/lib/control-room'
+import {getControlRoomOverview, getControlRoomSingleton} from '@/sanity/lib/control-room'
 import {hasControlRoomWriteAccess, requireControlRoomPermission} from '@/sanity/lib/control-room-auth'
 import styles from '../control-room.module.css'
 
@@ -17,11 +17,42 @@ export default async function PagesManager({searchParams}: {searchParams: Promis
   await requireControlRoomPermission('pages')
   const params = await searchParams
   const id = pages.some((page) => page.id === params.page) ? params.page as typeof pages[number]['id'] : 'homePage'
-  const [document, canEdit] = await Promise.all([getControlRoomSingleton(id), hasControlRoomWriteAccess()])
+  const [document, canEdit, overview] = await Promise.all([
+    getControlRoomSingleton(id),
+    hasControlRoomWriteAccess(),
+    getControlRoomOverview(),
+  ])
+
   return <>
-    <PageHeading eyebrow="PUBLIC WEBSITE CONTENT" title="Pages Manager" description="Keep each page’s English and Arabic content clear, balanced, and ready to publish — with full add, edit, and delete controls for page sections." />
-    <div className={styles.tabList} role="tablist" aria-label="Page to manage">{pages.map((page) => <a key={page.id} role="tab" aria-selected={page.id === id} className={`${styles.tab} ${page.id === id ? styles.tabSelected : ''}`} href={`/control-room/pages?page=${page.id}`}>{page.label}</a>)}</div>
-    <SingletonEditor id={id} document={document} canEdit={canEdit} saved={params.saved === '1'} />
-    <PageSectionsManager pageId={id} document={document} canEdit={canEdit} initialSection={params.section} />
+    <PageHeading
+      eyebrow="PUBLIC WEBSITE CONTENT"
+      title="Pages Manager"
+      description="Follow each page’s top-to-bottom roadmap to edit sections directly, jump to the live section, or open auto-synced directories."
+    />
+    <div className={styles.tabList} role="tablist" aria-label="Page to manage">
+      {pages.map((page) => (
+        <a
+          key={page.id}
+          role="tab"
+          aria-selected={page.id === id}
+          className={`${styles.tab} ${page.id === id ? styles.tabSelected : ''}`}
+          href={`/control-room/pages?page=${page.id}`}
+        >
+          {page.label}
+        </a>
+      ))}
+    </div>
+    <PageSectionsManager
+      pageId={id}
+      document={document}
+      canEdit={canEdit}
+      initialSection={params.section}
+      liveCounts={{
+        services: overview.services,
+        doctors: overview.doctors,
+        articles: overview.articles,
+      }}
+      heroEditor={<SingletonEditor id={id} document={document} canEdit={canEdit} saved={params.saved === '1'} />}
+    />
   </>
 }

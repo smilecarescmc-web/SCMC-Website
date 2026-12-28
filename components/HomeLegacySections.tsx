@@ -201,7 +201,7 @@ export function HomeWhyStandOut() {
   const items = ar ? standOutAr : standOutEn;
 
   return (
-    <section className="scmc-section scmc-standout">
+    <section id="standout" className="scmc-section scmc-standout">
       <Image
         src={background}
         alt=""
@@ -251,7 +251,7 @@ export function HomeFaq() {
   const items = ar ? faqAr : faqEn;
 
   return (
-    <section className="scmc-section scmc-section--soft scmc-home-faq">
+    <section id="faqs" className="scmc-section scmc-section--soft scmc-home-faq">
       <div className="scmc-shell scmc-home-faq__layout">
         <div className="scmc-section-copy scmc-home-faq__intro">
           <p className="scmc-eyebrow">{cmsText("FAQ", "الأسئلة الشائعة")}</p>
@@ -291,7 +291,7 @@ export function HomeReviews() {
   const items = ar ? reviewsAr : reviewsEn;
 
   return (
-    <section className="scmc-section scmc-home-reviews">
+    <section id="reviews" className="scmc-section scmc-home-reviews">
       <div className="scmc-shell scmc-home-reviews__layout">
         <div className="scmc-section-copy scmc-home-reviews__intro">
           <p className="scmc-eyebrow">{cmsText("PATIENT REVIEWS", "آراء المرضى")}</p>
@@ -350,7 +350,7 @@ export function HomeCarePillars() {
   const items = ar ? carePillarsAr : carePillarsEn;
 
   return (
-    <section className="scmc-section scmc-section--soft scmc-care-pillars" aria-label={cmsText("Care advantages", "مزايا الرعاية")}>
+    <section id="care-pillars" className="scmc-section scmc-section--soft scmc-care-pillars" aria-label={cmsText("Care advantages", "مزايا الرعاية")}>
       <div className="scmc-shell scmc-care-pillars__grid">
         {cmsItems && cmsItems.length > 0
           ? cmsItems.map((raw, index) => {

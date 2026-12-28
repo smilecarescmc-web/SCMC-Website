@@ -366,6 +366,9 @@ const seoObjectFields = ['metaTitleEn','metaTitleAr','metaDescriptionEn','metaDe
 
 function revalidateCatalogPaths(extraSlug?: string) {
   const paths = [
+    '/',
+    '/en',
+    '/ar',
     '/control-room',
     '/control-room/doctors',
     '/control-room/services',
