@@ -63,6 +63,7 @@ const catalogLabels: Record<CatalogKind, {title: string; titleAr: string; detail
 export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; items: CatalogItem[]; canEdit: boolean}) {
   const [active, setActive] = useState<CatalogItem | null>(null)
   const [search, setSearch] = useState('')
+  const [seoLang, setSeoLang] = useState<'en' | 'ar'>('en')
   const labels = catalogLabels[kind]
   const filtered = useMemo(() => items.filter((item) => `${item[labels.title as keyof CatalogItem] || ''} ${item[labels.titleAr as keyof CatalogItem] || ''} ${item[labels.detail as keyof CatalogItem] || ''}`.toLowerCase().includes(search.toLowerCase())), [items, labels, search])
   const names = kind === 'doctor' ? ['nameEn', 'nameAr', 'specialtyEn', 'specialtyAr', 'displayOrder', 'isActive'] : kind === 'service' ? ['titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'displayOrder', 'isActive'] : ['titleEn', 'titleAr', 'excerptEn', 'categories', 'categoriesAr', 'date', 'isActive']
@@ -110,22 +111,38 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
               const secondaryArVal = Array.isArray(active.seo?.secondaryKeywordsAr) ? active.seo.secondaryKeywordsAr.join(', ') : String(active.seo?.secondaryKeywordsAr || '')
               return <fieldset className={styles.seoFieldset}>
                 <legend><span className={styles.eyebrow}>SEO &amp; BILINGUAL KEYWORDS</span><small>Updates live /en &amp; /ar metadata</small></legend>
-                <p className={styles.seoFieldHint}>Separate secondary keywords with commas (5–8 local Ras Al Khaimah search terms per language). Empty fields safely fall back to the built-in bilingual defaults.</p>
-                <div className={styles.seoLangGrid}>
-                  <div className={styles.seoLangCol}>
-                    <div className={styles.seoLangHead}><span className={styles.languageBadge}>EN</span><strong>English SEO</strong><small>LTR</small></div>
-                    <label className={styles.field}><span>SEO Title (EN)</span><input name="seo.metaTitleEn" defaultValue={String(active.seo?.metaTitleEn || '')} placeholder="e.g. Dental Clinic in Ras Al Khaimah | Smile Care" maxLength={120} disabled={!canEdit} /></label>
-                    <label className={styles.field}><span>Meta Description (EN)</span><textarea name="seo.metaDescriptionEn" defaultValue={String(active.seo?.metaDescriptionEn || '')} placeholder="130–160 characters summarizing the page for Google..." rows={2} maxLength={400} disabled={!canEdit} /></label>
-                    <label className={styles.field}><span>Primary Keyword (EN)</span><input name="seo.primaryKeywordEn" defaultValue={String(active.seo?.primaryKeywordEn || '')} placeholder={dept ? `Default: ${dept.primaryKeyword.en}` : 'e.g. dental clinic in Ras Al Khaimah'} maxLength={160} disabled={!canEdit} /></label>
-                    <label className={styles.field}><span>Secondary Keywords (EN)</span><textarea name="seo.secondaryKeywordsEn" defaultValue={secondaryEnVal} placeholder={dept ? `Default: ${dept.secondaryKeywords.en.slice(0, 4).join(', ')}...` : 'Comma-separated EN keywords (5–8 terms)...'} rows={2} maxLength={600} disabled={!canEdit} /><small className={styles.inlineHint}>Comma-separated tags, e.g. dentist RAK, teeth whitening RAK</small></label>
-                  </div>
-                  <div className={`${styles.seoLangCol} ${styles.seoLangColRtl}`} dir="rtl">
-                    <div className={styles.seoLangHead}><span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span><strong>تحسين محركات البحث بالعربية</strong><small>RTL</small></div>
-                    <label className={styles.field}><span>عنوان SEO (AR)</span><input name="seo.metaTitleAr" defaultValue={String(active.seo?.metaTitleAr || '')} placeholder="مثال: عيادة أسنان في رأس الخيمة | سمايل كير" dir="rtl" maxLength={120} disabled={!canEdit} /></label>
-                    <label className={styles.field}><span>وصف ميتا (AR)</span><textarea name="seo.metaDescriptionAr" defaultValue={String(active.seo?.metaDescriptionAr || '')} placeholder="وصف مختصر يظهر في نتائج البحث (130–160 حرفاً)..." rows={2} dir="rtl" maxLength={400} disabled={!canEdit} /></label>
-                    <label className={styles.field}><span>الكلمة المفتاحية الرئيسية (AR)</span><input name="seo.primaryKeywordAr" defaultValue={String(active.seo?.primaryKeywordAr || '')} placeholder={dept ? `الافتراضي: ${dept.primaryKeyword.ar}` : 'مثال: عيادة أسنان في رأس الخيمة'} dir="rtl" maxLength={160} disabled={!canEdit} /></label>
-                    <label className={styles.field}><span>كلمات مفتاحية ثانوية (AR)</span><textarea name="seo.secondaryKeywordsAr" defaultValue={secondaryArVal} placeholder={dept ? `الافتراضي: ${dept.secondaryKeywords.ar.slice(0, 4).join('، ')}...` : 'كلمات مفتاحية مفصولة بفواصل (5–8 عبارات)...'} rows={2} dir="rtl" maxLength={600} disabled={!canEdit} /><small className={styles.inlineHint}>افصل بين الكلمات بفاصلة ( , ) مثل: طبيب أسنان رأس الخيمة, تبييض الأسنان</small></label>
-                  </div>
+                <p className={styles.seoFieldHint}>Add as many relevant keywords as needed, separated by commas (Latin , or Arabic ،). Leave empty to use built-in defaults.</p>
+                <div className={styles.seoLangTabs} role="tablist" aria-label="SEO language">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={seoLang === 'en'}
+                    className={`${styles.seoLangTab} ${seoLang === 'en' ? styles.seoLangTabActive : ''}`}
+                    onClick={() => setSeoLang('en')}
+                  >
+                    <span className={styles.languageBadge}>EN</span> English
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={seoLang === 'ar'}
+                    className={`${styles.seoLangTab} ${seoLang === 'ar' ? styles.seoLangTabActive : ''}`}
+                    onClick={() => setSeoLang('ar')}
+                  >
+                    <span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية
+                  </button>
+                </div>
+                <div className={styles.seoLangPanel} hidden={seoLang !== 'en'} aria-hidden={seoLang !== 'en'}>
+                  <label className={styles.field}><span>SEO Title (EN)</span><input name="seo.metaTitleEn" defaultValue={String(active.seo?.metaTitleEn || '')} placeholder="e.g. Dental Clinic in Ras Al Khaimah | Smile Care" maxLength={120} disabled={!canEdit} /></label>
+                  <label className={styles.field}><span>Meta Description (EN)</span><textarea name="seo.metaDescriptionEn" defaultValue={String(active.seo?.metaDescriptionEn || '')} placeholder="Summarize this page for Google search results..." rows={3} maxLength={400} disabled={!canEdit} /></label>
+                  <label className={styles.field}><span>Primary Keyword (EN)</span><input name="seo.primaryKeywordEn" defaultValue={String(active.seo?.primaryKeywordEn || '')} placeholder={dept ? `Default: ${dept.primaryKeyword.en}` : 'e.g. dental clinic in Ras Al Khaimah'} maxLength={160} disabled={!canEdit} /></label>
+                  <label className={styles.field}><span>Secondary Keywords (EN)</span><textarea name="seo.secondaryKeywordsEn" defaultValue={secondaryEnVal} placeholder={dept ? `Default: ${dept.secondaryKeywords.en.slice(0, 4).join(', ')}...` : 'Comma-separated keywords...'} rows={3} maxLength={1000} disabled={!canEdit} /><small className={styles.inlineHint}>Separate with commas, e.g. dentist RAK, teeth whitening RAK</small></label>
+                </div>
+                <div className={`${styles.seoLangPanel} ${styles.seoLangColRtl}`} dir="rtl" hidden={seoLang !== 'ar'} aria-hidden={seoLang !== 'ar'}>
+                  <label className={styles.field}><span>عنوان SEO (AR)</span><input name="seo.metaTitleAr" defaultValue={String(active.seo?.metaTitleAr || '')} placeholder="مثال: عيادة أسنان في رأس الخيمة | سمايل كير" dir="rtl" maxLength={120} disabled={!canEdit} /></label>
+                  <label className={styles.field}><span>وصف ميتا (AR)</span><textarea name="seo.metaDescriptionAr" defaultValue={String(active.seo?.metaDescriptionAr || '')} placeholder="وصف مختصر يظهر في نتائج البحث..." rows={3} dir="rtl" maxLength={400} disabled={!canEdit} /></label>
+                  <label className={styles.field}><span>الكلمة المفتاحية الرئيسية (AR)</span><input name="seo.primaryKeywordAr" defaultValue={String(active.seo?.primaryKeywordAr || '')} placeholder={dept ? `الافتراضي: ${dept.primaryKeyword.ar}` : 'مثال: عيادة أسنان في رأس الخيمة'} dir="rtl" maxLength={160} disabled={!canEdit} /></label>
+                  <label className={styles.field}><span>كلمات مفتاحية ثانوية (AR)</span><textarea name="seo.secondaryKeywordsAr" defaultValue={secondaryArVal} placeholder={dept ? `الافتراضي: ${dept.secondaryKeywords.ar.slice(0, 4).join('، ')}...` : 'كلمات مفتاحية مفصولة بفواصل...'} rows={3} dir="rtl" maxLength={1000} disabled={!canEdit} /><small className={styles.inlineHint}>افصل بين الكلمات بفاصلة ( , ) أو ( ، ) مثل: طبيب أسنان رأس الخيمة، تبييض الأسنان</small></label>
                 </div>
               </fieldset>
             })()}
