@@ -845,3 +845,58 @@
 .shell[data-theme="light"] .bookingLocaleAr {
   color: #1d4ed8;
 }
+
+/* Sleek Custom Scrollbars (Modal Body & Control Room Textareas) */
+.drawerBody,
+.shell textarea {
+  color-scheme: dark;
+}
+.shell[data-theme="light"] .drawerBody,
+.shell[data-theme="light"] textarea {
+  color-scheme: light;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .drawerBody,
+  .shell textarea {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(16, 185, 129, .35) transparent;
+  }
+  .shell[data-theme="light"] .drawerBody,
+  .shell[data-theme="light"] textarea {
+    scrollbar-color: rgba(12, 93, 73, .3) transparent;
+  }
+}
+.drawerBody::-webkit-scrollbar,
+.shell textarea::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.drawerBody::-webkit-scrollbar-track,
+.shell textarea::-webkit-scrollbar-track,
+.drawerBody::-webkit-scrollbar-corner,
+.shell textarea::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.drawerBody::-webkit-scrollbar-button,
+.shell textarea::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.drawerBody::-webkit-scrollbar-thumb,
+.shell textarea::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(16, 185, 129, .32);
+}
+.drawerBody::-webkit-scrollbar-thumb:hover,
+.shell textarea::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 211, 153, .55);
+}
+.shell[data-theme="light"] .drawerBody::-webkit-scrollbar-thumb,
+.shell[data-theme="light"] textarea::-webkit-scrollbar-thumb {
+  background: rgba(12, 93, 73, .28);
+}
+.shell[data-theme="light"] .drawerBody::-webkit-scrollbar-thumb:hover,
+.shell[data-theme="light"] textarea::-webkit-scrollbar-thumb:hover {
+  background: rgba(12, 93, 73, .48);
+}
