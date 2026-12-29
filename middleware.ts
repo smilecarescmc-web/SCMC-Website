@@ -96,6 +96,40 @@ export async function middleware(request: NextRequest) {
     });
   }
 
+  // Host-based routing for control.smilecare.ae (and control.localhost for local testing).
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  const isControlHost = host === "control.smilecare.ae" || host === "control.localhost";
+  const isStaticAsset =
+    originalPath.startsWith("/_next") ||
+    originalPath.startsWith("/api") ||
+    originalPath === "/favicon.ico" ||
+    /\.[a-zA-Z0-9]+$/.test(originalPath);
+
+  if (isControlHost && !isStaticAsset) {
+    const alreadyPrefixed = originalPath === "/control-room" || originalPath.startsWith("/control-room/");
+    const controlPath = originalPath === "/"
+      ? "/control-room"
+      : alreadyPrefixed
+        ? originalPath
+        : `/control-room${originalPath}`;
+
+    if (process.env.DEVELOPER_GATE_CODE && !(await hasValidGateCookie(request))) {
+      return notFoundResponse(request.nextUrl.searchParams.get("gate") === "invalid");
+    }
+
+    if (!alreadyPrefixed) {
+      const target = request.nextUrl.clone();
+      target.pathname = controlPath;
+      const rewriteResponse = NextResponse.rewrite(target);
+      rewriteResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return rewriteResponse;
+    }
+
+    const nextResponse = NextResponse.next();
+    nextResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return nextResponse;
+  }
+
   const isControlRoomPath = originalPath === "/control-room" || originalPath.startsWith("/control-room/");
   if (isControlRoomPath && process.env.DEVELOPER_GATE_CODE && !(await hasValidGateCookie(request))) {
     return notFoundResponse(request.nextUrl.searchParams.get("gate") === "invalid");
