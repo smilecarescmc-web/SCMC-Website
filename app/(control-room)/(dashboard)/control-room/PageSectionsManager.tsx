@@ -19,6 +19,7 @@ export type PageSectionItem = {
   descriptionEn?: string
   descriptionAr?: string
   value?: string
+  suffix?: string
   imageAltEn?: string
   imageAltAr?: string
   imageUrl?: string
@@ -38,6 +39,7 @@ type EditableSectionSpec = {
   location: string
   liveHref: string
   hasValue?: boolean
+  hasSuffix?: boolean
   hasImage?: boolean
   labelField?: {en: string; ar: string}
   titleField?: {en: string; ar: string}
@@ -80,9 +82,10 @@ const roadmapByPage: Record<PageId, readonly RoadmapStep[]> = {
       id: 'statsItems',
       field: 'statsItems',
       label: 'Clinic Numbers (Stats)',
-      location: 'Counter band just below “Our Story” (e.g. 45,000+ smiles, 20 years of experience).',
+      location: 'Counter band just below “Our Story” (e.g. 53,000+ smiles, 20 years of experience).',
       liveHref: '/en#stats',
       hasValue: true,
+      hasSuffix: true,
       labelField: {en: 'Label (EN)', ar: 'التسمية (AR)'},
     },
     {
@@ -358,7 +361,7 @@ export function PageSectionsManager({
       .filter((s): s is EditableSectionSpec => s.kind === 'editable')
       .map((s) => {
         const arr = Array.isArray(document?.[s.field]) ? (document[s.field] as PageSectionItem[]) : []
-        return `${s.field}[${arr.map((i) => `${i._key}:${i.titleEn || ''}:${i.labelEn || ''}:${i.value || ''}`).join(',')}]`
+        return `${s.field}[${arr.map((i) => `${i._key}:${i.titleEn || ''}:${i.labelEn || ''}:${i.value || ''}:${i.suffix || ''}`).join(',')}]`
       })
       .join('|')
   }, [steps, document])
@@ -517,7 +520,12 @@ export function PageSectionsManager({
                       return (
                         <div className={styles.emptyState}>
                           <h2>No custom Sanity items yet</h2>
-                          <p>The live site currently shows built-in defaults for “{step.label}”. Click <strong>Add item</strong> to override and manage this section here.</p>
+                          <p>
+                            {step.field === 'statsItems'
+                              ? 'The live site currently shows built-in defaults: 53,000+ Smiles Delivered, 14 Doctors, 4 Specialists, and 20 Years of Experience. Click '
+                              : `The live site currently shows built-in defaults for “${step.label}”. Click `}
+                            <strong>Add item</strong> to override and manage this section here.
+                          </p>
                         </div>
                       )
                     }
@@ -526,7 +534,7 @@ export function PageSectionsManager({
                         {items.map((item, idx) => {
                           const heading = item.titleEn || item.labelEn || item.value || `Item ${idx + 1}`
                           const headingAr = item.titleAr || item.labelAr || ''
-                          const summary = item.descriptionEn || item.value || ''
+                          const summary = item.descriptionEn || (item.value ? `${item.value}${item.suffix || ''}` : '')
                           return (
                             <button
                               key={item._key || idx}
@@ -669,7 +677,14 @@ export function PageSectionsManager({
                   {editing.section.hasValue && (
                     <label className={`${styles.field} ${styles.fullField}`}>
                       <span>Value / Number / Extra Info</span>
-                      <input name="value" defaultValue={editing.item.value || ''} placeholder="e.g. 45000 or +971 7 228 2080" disabled={!canEdit} />
+                      <input name="value" defaultValue={editing.item.value || ''} placeholder={editing.section.hasSuffix ? 'e.g. 53000 or 20' : 'e.g. +971 7 228 2080'} disabled={!canEdit} />
+                    </label>
+                  )}
+
+                  {editing.section.hasSuffix && (
+                    <label className={`${styles.field} ${styles.fullField}`}>
+                      <span>Suffix (optional)</span>
+                      <input name="suffix" defaultValue={editing.item.suffix || ''} placeholder="e.g. + (leave empty for no suffix)" maxLength={8} disabled={!canEdit} />
                     </label>
                   )}
 

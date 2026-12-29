@@ -12,7 +12,7 @@ type ClinicNumbersProps = {
 
 const stats = [
   {
-    target: 45000,
+    target: 53000,
     suffix: "+",
     labelEn: "Smiles Delivered",
     labelAr: "ابتسامة صنعناها",
@@ -43,13 +43,27 @@ const stats = [
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
-// Brand figures were unified to 45,000+ smiles and 20 years of experience.
+// Brand figures were unified to 53,000+ smiles and 20 years of experience.
 // Older CMS entries may still carry the superseded numbers, so they fall back to the unified values.
-const SUPERSEDED_STAT_VALUES: ReadonlySet<number> = new Set([44000, 18]);
+const SUPERSEDED_STAT_VALUES: ReadonlySet<number> = new Set([44000, 45000, 18]);
+
+function parseCmsStatValue(raw: unknown): { value: number; inlineSuffix: string } | null {
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw > 0 ? { value: raw, inlineSuffix: "" } : null;
+  }
+  if (typeof raw !== "string") return null;
+  const cleaned = raw.trim().replace(/,/g, "");
+  const match = /^(\d+(?:\.\d+)?)\s*(\+?)$/.exec(cleaned);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) && value > 0 ? { value, inlineSuffix: match[2] || "" } : null;
+}
 
 export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
   const cmsText = useCmsText();
-  const cmsStats = useCmsArray(variant === "compact" ? 'homePage' : 'aboutPage', 'statsItems');
+  const homeCmsStats = useCmsArray('homePage', 'statsItems');
+  const aboutCmsStats = useCmsArray('aboutPage', 'statsItems');
+  const cmsStats = homeCmsStats?.length ? homeCmsStats : (variant === "full" ? aboutCmsStats : undefined);
   const { ar } = useScmcLocale();
   const compact = variant === "compact";
   const sectionRef = useRef<HTMLElement>(null);
@@ -179,10 +193,13 @@ export function ClinicNumbers({ variant = "full" }: ClinicNumbersProps) {
         <div className="scmc-numbers__grid" role="list">
           {stats.map(({ target: fallbackTarget, suffix: fallbackSuffix, labelEn, labelAr, Icon }, index) => {
             const entry = cmsStats?.[index];
-            const cmsTarget = Number(entry?.value);
-            const useCmsValue = Number.isFinite(cmsTarget) && cmsTarget > 0 && !SUPERSEDED_STAT_VALUES.has(cmsTarget);
-            const target = useCmsValue ? cmsTarget : fallbackTarget;
-            const suffix = useCmsValue ? String(entry?.suffix ?? fallbackSuffix) : fallbackSuffix;
+            const parsed = parseCmsStatValue(entry?.value);
+            const useCmsValue = parsed !== null && !SUPERSEDED_STAT_VALUES.has(parsed.value);
+            const target = useCmsValue ? parsed.value : fallbackTarget;
+            const hasExplicitSuffix = entry !== undefined && entry !== null && Object.prototype.hasOwnProperty.call(entry, "suffix") && entry.suffix !== undefined && entry.suffix !== null;
+            const suffix = useCmsValue
+              ? (hasExplicitSuffix ? String(entry.suffix) : (parsed.inlineSuffix || fallbackSuffix))
+              : fallbackSuffix;
             const englishLabel = String(entry?.labelEn || labelEn);
             const arabicLabel = String(entry?.labelAr || labelAr);
             return (

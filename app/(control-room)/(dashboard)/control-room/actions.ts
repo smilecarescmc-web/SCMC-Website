@@ -271,7 +271,7 @@ export async function savePageSectionItem(formData: FormData) {
   const existingIndex = isCreating ? -1 : existingItems.findIndex((item) => item?._key === key)
   if (existingIndex >= 0) Object.assign(entry, existingItems[existingIndex])
 
-  for (const textField of ['labelEn', 'labelAr', 'titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'value', 'imageAltEn', 'imageAltAr']) {
+  for (const textField of ['labelEn', 'labelAr', 'titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'value', 'suffix', 'imageAltEn', 'imageAltAr']) {
     if (formData.has(textField)) entry[textField] = safeText(formData.get(textField), textField.includes('description') ? 4000 : 600)
   }
   const uploadedImage = await uploadImage(formData, 'image')

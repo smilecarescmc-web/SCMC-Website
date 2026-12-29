@@ -49,6 +49,7 @@ const bilingualItems = (name: string, title: string) => defineField({
     defineField({name: 'descriptionAr', title: 'Description (AR)', type: 'text', fieldset: 'arabic', components: {input: ArabicInput}}),
     defineField({name: 'imageAltAr', title: 'Image Alt Text (AR)', type: 'string', fieldset: 'arabic', components: {input: ArabicInput}}),
     defineField({name: 'value', title: 'Value / Statistic', type: 'string', fieldset: 'shared'}),
+    defineField({name: 'suffix', title: 'Value Suffix (e.g. +)', type: 'string', fieldset: 'shared'}),
     defineField({name: 'image', title: 'Image', type: 'image', fieldset: 'shared', options: {hotspot: true}}),
   ]})],
 })
