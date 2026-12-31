@@ -103,7 +103,7 @@ export function ControlRoomFrame({children, writeReady, user}: {children: ReactN
         </div>
       </header>
       <main className={styles.content}>
-        {!writeReady && <div className={styles.readonlyBanner} role="status"><ShieldCheck size={18} /><div><strong>Read-only preview</strong><span>Your account is signed in, but Sanity write access is not configured on this server.</span></div></div>}
+        {!writeReady && <div className={styles.readonlyBanner} role="status"><ShieldCheck size={18} /><div><strong>Read-only preview</strong><span>Your account is signed in, but CMS write access is not configured on this server.</span></div></div>}
         {children}
       </main>
       <footer className={styles.pageFooter}><span><BookOpenText size={14} /> Smile Care Medical Center</span><span>Engineered by 7Z Magic</span></footer>
