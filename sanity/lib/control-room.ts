@@ -46,7 +46,7 @@ async function liveFetch<T>(query: string, params: Record<string, unknown> = {},
   const timedOut = new Promise<never>((_, reject) => {
     timeout = setTimeout(() => {
       controller.abort()
-      reject(new Error('Sanity read exceeded the Control Room timeout.'))
+      reject(new Error('Content read exceeded the Control Room timeout.'))
     }, SANITY_READ_TIMEOUT_MS)
   })
   try {

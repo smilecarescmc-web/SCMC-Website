@@ -134,13 +134,13 @@ export function SeoOverviewClient({
                   <div className={styles.seoStatusStack}>
                     <span
                       className={row.missingEn.length === 0 ? styles.seoOkTag : styles.seoMissingTag}
-                      title={row.missingEn.length ? `EN missing: ${row.missingEn.join(', ')}` : 'All 4 EN SEO fields saved in Sanity'}
+                      title={row.missingEn.length ? `EN missing: ${row.missingEn.join(', ')}` : 'All 4 EN SEO fields saved in CMS'}
                     >
                       EN: {4 - row.missingEn.length}/4
                     </span>
                     <span
                       className={row.missingAr.length === 0 ? styles.seoOkTag : styles.seoMissingTag}
-                      title={row.missingAr.length ? `AR missing: ${row.missingAr.join(', ')}` : 'All 4 AR SEO fields saved in Sanity'}
+                      title={row.missingAr.length ? `AR missing: ${row.missingAr.join(', ')}` : 'All 4 AR SEO fields saved in CMS'}
                     >
                       AR: {4 - row.missingAr.length}/4
                     </span>

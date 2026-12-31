@@ -45,7 +45,7 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
   const password = typeof formData.get('password') === 'string' ? String(formData.get('password')) : ''
   const bootstrapKey = process.env.CONTROL_ROOM_ACCESS_KEY || ''
   if (!bootstrapKey) return {error: 'Control Room authentication is not configured on this server.'}
-  if (!process.env.SANITY_API_READ_TOKEN && !process.env.SANITY_API_WRITE_TOKEN && !process.env.SANITY_API_TOKEN) return {error: 'Sanity access is not configured on this server.'}
+  if (!process.env.SANITY_API_READ_TOKEN && !process.env.SANITY_API_WRITE_TOKEN && !process.env.SANITY_API_TOKEN) return {error: 'Content system access is not configured on this server.'}
   try {
     const sanity = getControlRoomReadClient()
     let bootstrapped = false
@@ -56,7 +56,7 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
       const expected = Buffer.from(bootstrapKey)
       if (submitted.length !== expected.length || !timingSafeEqual(submitted, expected)) return {error: 'Invalid username or password.'}
       let writer
-      try { writer = getControlRoomWriteClient() } catch { return {error: 'The first owner sign-in needs a Sanity write token so the bootstrap account can be created.'} }
+      try { writer = getControlRoomWriteClient() } catch { return {error: 'The first owner sign-in needs a CMS write token so the bootstrap account can be created.'} }
       const id = 'controlRoomUser-admin'
       await writer.createIfNotExists({_id: id, _type: 'controlRoomUser', username: 'admin', displayName: 'Clinic Owner', role: 'owner', isActive: true, mustChangePassword: true, permissions: ALL_PERMISSIONS.map(({key}) => key), permissionsConfigured: true, passwordHash: await hashPassword(bootstrapKey)})
       user = await writer.fetch<any>('*[_type == "controlRoomUser" && username == "admin" && !(_id in path("drafts.**"))][0]{_id,username,displayName,role,isActive,mustChangePassword,passwordHash,permissions,permissionsConfigured}', {}, {cache: 'no-store'})
@@ -72,7 +72,7 @@ export async function loginControlRoom(_state: FormState, formData: FormData): P
     redirect('/control-room')
   } catch (error) {
     if (error && typeof error === 'object' && 'digest' in error) throw error
-    return {error: 'Sign in could not be completed. Check the Sanity connection and try again.'}
+    return {error: 'Sign in could not be completed. Check the content system connection and try again.'}
   }
 }
 
@@ -100,7 +100,7 @@ export async function changeControlRoomPassword(_state: FormState, formData: For
     await recordAuditEvent({actorUsername: user.username, actorDisplayName: user.displayName, actorRole: user.role, action: 'password_change', entityType: 'auth', entityId: user._id, summary: 'Changed their account password.'})
     revalidatePath('/control-room', 'layout')
     return {error: '', success: true}
-  } catch { return {error: 'Password update failed. Confirm Sanity write access and try again.'} }
+  } catch { return {error: 'Password update failed. Confirm CMS write access and try again.'} }
 }
 
 export async function createControlRoomUser(_state: FormState, formData: FormData): Promise<FormState> {
@@ -124,7 +124,7 @@ export async function createControlRoomUser(_state: FormState, formData: FormDat
     await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'user_create', entityType: 'user', entityId: `controlRoomUser-${username}`, entityLabel: username, summary: `Created the ${role} account “${username}”.`})
     revalidatePath('/control-room/settings')
     return {error: '', success: true}
-  } catch { return {error: 'Could not create the account. Check the username and Sanity write access.'} }
+  } catch { return {error: 'Could not create the account. Check the username and CMS write access.'} }
 }
 
 export async function toggleControlRoomUser(formData: FormData) {

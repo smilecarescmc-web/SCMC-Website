@@ -114,7 +114,7 @@ export function SitemapConsoleClient({
             <code className={styles.sitemapUrlCode}>{sitemapUrl}</code>
           </div>
           <span className={`${styles.connectionBadge} ${sanityConnected ? styles.connected : styles.disconnected}`}>
-            <span />{sanityConnected ? 'Synced with Sanity live dataset' : 'Sanity offline — showing static/fallback routes'}
+            <span />{sanityConnected ? 'Synced with live CMS' : 'CMS offline — showing static/fallback routes'}
           </span>
         </div>
         <div className={styles.sitemapHeroActions}>

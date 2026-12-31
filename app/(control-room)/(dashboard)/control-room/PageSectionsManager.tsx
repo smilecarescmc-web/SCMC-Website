@@ -519,7 +519,7 @@ export function PageSectionsManager({
                     if (items.length === 0) {
                       return (
                         <div className={styles.emptyState}>
-                          <h2>No custom Sanity items yet</h2>
+                          <h2>No custom items yet</h2>
                           <p>
                             {step.field === 'statsItems'
                               ? 'The live site currently shows built-in defaults: 53,000+ Smiles Delivered, 14 Doctors, 4 Specialists, and 20 Years of Experience. Click '

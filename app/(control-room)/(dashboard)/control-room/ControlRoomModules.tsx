@@ -39,8 +39,8 @@ export function OverviewDashboard({data, permissions}: {data: {doctors: number; 
       <div><span className={styles.eyebrow}>SMILE CARE MEDICAL CENTER <span className={styles.liveDot} /></span><h1>Your clinic, at a glance.</h1><p>A considered workspace for patient bookings, clinical content, and growth settings.</p></div>
       <div className={styles.heroSignature}><span>CONTROL ROOM</span><strong>SC<span>·</span>MC</strong><small>RAS AL KHAIMAH · UAE</small></div>
     </section>
-    <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>LIVE CONTENT</span><h2>Clinic overview</h2></div><span className={`${styles.connectionBadge} ${data.connected ? styles.connected : styles.disconnected}`}><span />{data.connected ? 'Synced with Sanity' : 'Sanity preview unavailable'}</span></div>
-    <section className={styles.metricGrid} aria-label="Live Sanity content totals">
+    <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>LIVE CONTENT</span><h2>Clinic overview</h2></div><span className={`${styles.connectionBadge} ${data.connected ? styles.connected : styles.disconnected}`}><span />{data.connected ? 'Synced with CMS' : 'CMS preview unavailable'}</span></div>
+    <section className={styles.metricGrid} aria-label="Live website content totals">
       {metrics.map(({label, value, href, icon: Icon, tone}, index) => <motion.a key={label} href={href} className={`${styles.metricCard} ${styles[tone]}`} initial={{opacity: 0, y: 10}} animate={{opacity: 1, y: 0}} transition={{duration: .22, delay: index * .045}} whileHover={{y: -3}}>
         <span className={styles.metricIcon}><Icon size={19} /></span><span className={styles.metricLabel}>{label}</span><strong>{formatCount(value)}</strong><span className={styles.metricLink}>Open section <ArrowRight size={14} /></span>
       </motion.a>)}
@@ -280,7 +280,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
       <label className={styles.searchBox}><Search size={17} /><input aria-label={`Search ${kind === 'post' ? 'articles and offers' : kind + 's'}`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or title" /></label>
       <button id="new" className={styles.primaryButton} type="button" onClick={openCreateModal} disabled={!canEdit}>+ New {kindLabel}</button>
     </div>
-    {filtered.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}><Search size={21} /></span><h2>{items.length ? 'No matching content' : 'Nothing here yet'}</h2><p>{items.length ? 'Try another search term.' : `Sanity has no ${kind === 'post' ? 'articles' : kind + 's'} to show. Create the first item when editing is enabled.`}</p></div> :
+    {filtered.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}><Search size={21} /></span><h2>{items.length ? 'No matching content' : 'Nothing here yet'}</h2><p>{items.length ? 'Try another search term.' : `No ${kind === 'post' ? 'articles' : kind + 's'} found yet. Create the first item when editing is enabled.`}</p></div> :
       <div className={styles.catalogGrid}>{filtered.map((item, index) => {
         const title = String(item[labels.title as keyof CatalogItem] || (kind === 'doctor' ? 'Unnamed doctor' : kind === 'service' ? 'Untitled service' : 'Untitled article'))
         const titleAr = String(item[labels.titleAr as keyof CatalogItem] || '')
@@ -342,7 +342,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
                 </fieldset>
               })()}
               <label className={`${styles.field} ${styles.fullField}`}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
-              <p className={styles.helpText}>Images are uploaded securely to Sanity. Existing images remain unchanged when no replacement is selected.</p>
+              <p className={styles.helpText}>Images are uploaded securely to the Content System. Existing images remain unchanged when no replacement is selected.</p>
               {modalError && <p className={styles.modalError} role="alert">{modalError}</p>}
             </div>
             <CatalogEditorFooter
@@ -474,7 +474,7 @@ export function SingletonEditor({id, document, canEdit, saved = false}: {id: 'ho
         <fieldset className={`${styles.languageFieldset} ${styles.rtlFieldset}`}><legend><span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية <small>Right to left</small></legend>{fields.ar.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</fieldset>
       </div>
       <div className={styles.mediaFields}>{fields.extra.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
-      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
+      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the live website.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
     </form>
   </>
 }
@@ -548,7 +548,7 @@ function TeamUsersPanel({users, currentUserId, canEdit, permissionsSaved}: {user
         <div className={styles.permissionPicker}><div className={styles.permissionPickerHeader}><strong>Module permissions</strong>{role !== 'owner' && <span><button type="button" onClick={() => setNewPermissions(ALL_PERMISSIONS.map(({key}) => key))} disabled={!canEdit}>Select all</button><button type="button" onClick={() => setNewPermissions([])} disabled={!canEdit}>Clear</button></span>}</div>
           {role === 'owner' ? <p className={styles.inlineHint}>Owners always have full permissions, including Users and Activity Log.</p> : <PermissionChoices selected={newPermissions} onChange={updateSelection(setNewPermissions)} disabled={!canEdit} />}
         </div>
-        {!canEdit && <p className={styles.inlineHint}>Connect a Sanity write token to manage accounts.</p>}
+        {!canEdit && <p className={styles.inlineHint}>Connect a CMS write token to manage accounts.</p>}
         <button className={styles.primaryButton} type="submit" disabled={!canEdit || pending}>{pending ? 'Creating…' : 'Create user'}</button>
         {state.error && <p className={state.success ? styles.userSuccess : styles.inlineError} role={state.success ? 'status' : 'alert'}>{state.success ? 'Account created.' : state.error}</p>}
       </form>
@@ -567,7 +567,7 @@ export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false
     <div className={styles.tabList} role="tablist" aria-label="Site settings sections">{tabs.map((item) => <a role="tab" aria-selected={selected === item.id} className={`${styles.tab} ${selected === item.id ? styles.tabSelected : ''}`} key={item.id} href={`/control-room/settings?tab=${item.id}`}>{item.label}</a>)}</div>
     {selected === 'users' && isOwner ? <TeamUsersPanel users={users} currentUserId={currentUserId} canEdit={canEdit} permissionsSaved={permissionsSaved} /> : selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
       <div className={styles.settingsFieldGrid}>{settingsFields[selected].map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
-      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the Sanity dataset.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
+      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the live website.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
     </form>}
   </>
 }
