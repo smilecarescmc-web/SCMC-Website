@@ -162,13 +162,24 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   const [isSaving, setIsSaving] = useState(false)
   const [isDeleting, startDeleteTransition] = useTransition()
   const [modalError, setModalError] = useState('')
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const isBusy = isSaving || isDeleting
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl)
+    }
+  }, [previewUrl])
 
   const closeModal = () => {
     setActive(null)
     setConfirmingDelete(false)
     setIsSaving(false)
     setModalError('')
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current)
+      return null
+    })
   }
 
   const handleMutationQuery = useMemo(() => () => {
@@ -190,6 +201,11 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
             item.nameAr || item.titleAr || '',
             item.descriptionEn || '',
             item.descriptionAr || '',
+            item.excerptAr || '',
+            item.seo?.metaTitleEn || '',
+            item.seo?.metaTitleAr || '',
+            item.seo?.primaryKeywordEn || '',
+            item.seo?.primaryKeywordAr || '',
           ].join(':'),
         )
         .join('|'),
@@ -220,8 +236,8 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
   }, [active, isBusy, confirmingDelete])
   const labels = catalogLabels[kind]
   const filtered = useMemo(() => items.filter((item) => `${item[labels.title as keyof CatalogItem] || ''} ${item[labels.titleAr as keyof CatalogItem] || ''} ${item[labels.detail as keyof CatalogItem] || ''}`.toLowerCase().includes(search.toLowerCase())), [items, labels, search])
-  const names = kind === 'doctor' ? ['nameEn', 'nameAr', 'specialtyEn', 'specialtyAr', 'displayOrder', 'isActive'] : kind === 'service' ? ['titleEn', 'titleAr', 'kickerEn', 'kickerAr', 'descriptionEn', 'descriptionAr', 'introEn', 'introAr', 'bulletsEn', 'bulletsAr', 'displayOrder', 'isActive'] : ['titleEn', 'titleAr', 'excerptEn', 'categories', 'categoriesAr', 'date', 'isActive']
-  const fieldTitle: Record<string, string> = {nameEn: 'Doctor name · English', nameAr: 'اسم الطبيب · العربية', specialtyEn: 'Specialty · English', specialtyAr: 'التخصص · العربية', titleEn: 'Title · English', titleAr: 'العنوان · العربية', kickerEn: 'Kicker · English', kickerAr: 'العنوان التمهيدي · العربية', descriptionEn: 'Description · English', descriptionAr: 'الوصف · العربية', introEn: 'Care approach intro · English', introAr: 'مقدمة نهج الرعاية · العربية', bulletsEn: 'Sub-services (one per line) · EN', bulletsAr: 'الخدمات الفرعية (سطر لكل خدمة) · AR', displayOrder: 'Display order', excerptEn: 'Excerpt · English', categories: 'Categories · English, comma separated', categoriesAr: 'التصنيفات · العربية، مفصولة بفواصل', date: 'Publish date', isActive: 'Publication status'}
+  const names = kind === 'doctor' ? ['nameEn', 'nameAr', 'specialtyEn', 'specialtyAr', 'displayOrder', 'isActive'] : kind === 'service' ? ['titleEn', 'titleAr', 'kickerEn', 'kickerAr', 'descriptionEn', 'descriptionAr', 'introEn', 'introAr', 'bulletsEn', 'bulletsAr', 'displayOrder', 'isActive'] : ['titleEn', 'titleAr', 'excerptEn', 'excerptAr', 'categories', 'categoriesAr', 'date', 'isActive']
+  const fieldTitle: Record<string, string> = {nameEn: 'Doctor name · English *', nameAr: 'اسم الطبيب · العربية', specialtyEn: 'Specialty · English', specialtyAr: 'التخصص · العربية', titleEn: 'Title · English *', titleAr: 'العنوان · العربية', kickerEn: 'Kicker · English', kickerAr: 'العنوان التمهيدي · العربية', descriptionEn: 'Description · English', descriptionAr: 'الوصف · العربية', introEn: 'Care approach intro · English', introAr: 'مقدمة نهج الرعاية · العربية', bulletsEn: 'Sub-services (one per line) · EN', bulletsAr: 'الخدمات الفرعية (سطر لكل خدمة) · AR', displayOrder: 'Display order', excerptEn: 'Excerpt · English', excerptAr: 'ملخص المقال · العربية', categories: 'Categories · English, comma separated', categoriesAr: 'التصنيفات · العربية، مفصولة بفواصل', date: 'Publish date', isActive: 'Publication status'}
   const fieldPlaceholder: Record<string, string> = {
     nameEn: 'Dr. Full Name', nameAr: 'اسم الطبيب بالعربي', specialtyEn: 'e.g. General Dentist', specialtyAr: 'اكتب التخصص بالعربية...',
     titleEn: kind === 'service' ? 'Service title in English' : 'Enter English article title...', titleAr: kind === 'service' ? 'اسم الخدمة بالعربية' : 'اكتب عنوان المقال بالعربية...',
@@ -229,7 +245,7 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
     descriptionEn: 'Enter an English service description...', descriptionAr: 'اكتب وصف الخدمة بالعربية...',
     introEn: 'Enter a short care approach introduction...', introAr: 'اكتب مقدمة قصيرة لنهج الرعاية...',
     bulletsEn: 'One treatment per line...', bulletsAr: 'علاج واحد في كل سطر...',
-    excerptEn: 'Enter a short English summary...',
+    excerptEn: 'Enter a short English summary...', excerptAr: 'اكتب ملخصاً قصيراً للمقال بالعربية...',
     categories: 'e.g. DENTAL, DERMATOLOGY', categoriesAr: 'مثال: طب الأسنان، الجلدية', displayOrder: 'e.g. 1',
   }
   const isCreating = active?._id === '__new__'
@@ -238,6 +254,10 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
     setSeoLang('en')
     setConfirmingDelete(false)
     setModalError('')
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current)
+      return null
+    })
     setActive({
       _id: '__new__',
       isActive: true,
@@ -249,8 +269,22 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
     setSeoLang('en')
     setConfirmingDelete(false)
     setModalError('')
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current)
+      return null
+    })
     setActive(item)
   }
+
+  useEffect(() => {
+    if (!canEdit) return
+    if (window.location.hash === '#new') {
+      openCreateModal()
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    }
+    // Run once on mount when redirected from Overview #new quick actions
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit])
   const handleConfirmDelete = () => {
     if (!active || active._id === '__new__' || isBusy) return
     const fd = new FormData()
@@ -296,10 +330,31 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
       {active && <motion.div className={styles.drawerBackdrop} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} onMouseDown={(event) => {if (event.target === event.currentTarget && !isBusy) closeModal()}}>
         <motion.div className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="catalog-drawer-title" initial={{scale: .96, y: 12, opacity: 0}} animate={{scale: 1, y: 0, opacity: 1}} exit={{scale: .96, y: 12, opacity: 0}} transition={{duration: .18}}>
           <div className={styles.drawerHeader}><div><span className={styles.eyebrow}>{isCreating ? `NEW ${kindLabel.toUpperCase()}` : canEdit ? 'CONTENT EDITOR' : 'CONTENT PREVIEW'}</span><h2 id="catalog-drawer-title">{isCreating ? `Add New ${kindLabel}` : String(active[labels.title as keyof CatalogItem] || 'Content item')}</h2></div><button type="button" className={styles.iconButton} onClick={closeModal} disabled={isBusy} aria-label="Close editor"><X size={18} /></button></div>
-          <form key={active._id} action={saveCatalogItem} className={styles.drawerForm}>
+          <form
+            key={active._id}
+            action={saveCatalogItem}
+            className={styles.drawerForm}
+            onSubmit={(event) => {
+              const fd = new FormData(event.currentTarget)
+              const primaryField = kind === 'doctor' ? 'nameEn' : 'titleEn'
+              const primaryVal = String(fd.get(primaryField) || '').trim()
+              if (!primaryVal) {
+                event.preventDefault()
+                setModalError(
+                  kind === 'doctor'
+                    ? 'Please enter the doctor name (English) before saving.'
+                    : kind === 'service'
+                      ? 'Please enter the service title (English) before saving.'
+                      : 'Please enter the article title (English) before saving.',
+                )
+                return
+              }
+              setModalError('')
+            }}
+          >
             <div className={styles.drawerBody}>
               <input type="hidden" name="kind" value={kind} /><input type="hidden" name="documentId" value={active._id} />
-              {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'introEn' || name === 'introAr' || name === 'bulletsEn' || name === 'bulletsAr' || name === 'excerptEn' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={name.startsWith('bullets') ? 4 : 3} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} />}</label>)}
+              {names.map((name) => <label key={name} className={styles.field}><span>{fieldTitle[name]}</span>{name === 'isActive' ? <select name={name} defaultValue={valueOf(active, name)} disabled={!canEdit}><option value="true">Published</option><option value="false">Draft</option></select> : name === 'descriptionEn' || name === 'descriptionAr' || name === 'introEn' || name === 'introAr' || name === 'bulletsEn' || name === 'bulletsAr' || name === 'excerptEn' || name === 'excerptAr' ? <textarea name={name} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} rows={name.startsWith('bullets') ? 4 : 3} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} disabled={!canEdit} /> : <input name={name} type={name === 'date' ? 'datetime-local' : 'text'} inputMode={name === 'displayOrder' ? 'numeric' : undefined} defaultValue={valueOf(active, name)} placeholder={fieldPlaceholder[name]} dir={name.endsWith('Ar') ? 'rtl' : 'ltr'} required={name === 'nameEn' || name === 'titleEn'} disabled={!canEdit} />}</label>)}
               {(kind === 'service' || kind === 'post') && (() => {
                 const dept = kind === 'service' ? getDepartment(String(active.key || active.slug || '')) : undefined
                 const secondaryEnVal = Array.isArray(active.seo?.secondaryKeywordsEn) ? active.seo.secondaryKeywordsEn.join(', ') : String(active.seo?.secondaryKeywordsEn || '')
@@ -341,7 +396,36 @@ export function CatalogWorkspace({kind, items, canEdit}: {kind: CatalogKind; ite
                   </div>
                 </fieldset>
               })()}
-              <label className={`${styles.field} ${styles.fullField}`}><span>{kind === 'post' ? 'Replace featured image' : 'Replace image'}</span><input type="file" name={kind === 'post' ? 'featuredImage' : 'image'} accept="image/jpeg,image/png,image/webp,image/avif" disabled={!canEdit} /></label>
+              {(() => {
+                const currentImg = String(active[labels.image as keyof CatalogItem] || '')
+                const shownImg = previewUrl || currentImg
+                return (
+                  <label className={`${styles.field} ${styles.fullField}`}>
+                    <span>{kind === 'post' ? 'Featured image' : 'Image'}</span>
+                    {shownImg && (
+                      <div className={styles.uploadPreviewRow}>
+                        <img className={styles.uploadPreviewImg} src={shownImg} alt="Selected preview" />
+                        <span className={styles.uploadPreviewMeta}>
+                          {previewUrl ? 'New image selected (unsaved)' : 'Current live image'}
+                        </span>
+                      </div>
+                    )}
+                    <input
+                      type="file"
+                      name={kind === 'post' ? 'featuredImage' : 'image'}
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      disabled={!canEdit}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0]
+                        setPreviewUrl((current) => {
+                          if (current) URL.revokeObjectURL(current)
+                          return file ? URL.createObjectURL(file) : null
+                        })
+                      }}
+                    />
+                  </label>
+                )
+              })()}
               <p className={styles.helpText}>Images are uploaded securely to the Content System. Existing images remain unchanged when no replacement is selected.</p>
               {modalError && <p className={styles.modalError} role="alert">{modalError}</p>}
             </div>
@@ -474,7 +558,7 @@ export function SingletonEditor({id, document, canEdit, saved = false}: {id: 'ho
         <fieldset className={`${styles.languageFieldset} ${styles.rtlFieldset}`}><legend><span className={`${styles.languageBadge} ${styles.arBadge}`}>AR</span> العربية <small>Right to left</small></legend>{fields.ar.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</fieldset>
       </div>
       <div className={styles.mediaFields}>{fields.extra.map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
-      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the live website.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
+      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the live website.' : 'Sign in with an authorized editing account to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
     </form>
   </>
 }
@@ -521,7 +605,7 @@ function MarketingTrackingForm({document, canEdit, saved}: {document: Record<str
         </section>
       })}
     </div>
-    <div className={styles.formActions}><span>{canEdit ? 'Tracking IDs remain server-side and update when you save.' : 'Sign in with the configured access key to publish these settings.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save Marketing Settings</button></div>
+    <div className={styles.formActions}><span>{canEdit ? 'Tracking IDs remain server-side and update when you save.' : 'Sign in with an authorized editing account to publish these settings.'}</span><button type="submit" className={styles.primaryButton} disabled={!canEdit}>Save Marketing Settings</button></div>
   </form>
 }
 
@@ -539,7 +623,7 @@ function TeamUsersPanel({users, currentUserId, canEdit, permissionsSaved}: {user
   const [editingPermissions, setEditingPermissions] = useState<ControlRoomPermissionKey[]>([])
   const updateSelection = (setter: Dispatch<SetStateAction<ControlRoomPermissionKey[]>>) => (permission: ControlRoomPermissionKey, checked: boolean) => setter((current) => checked ? [...new Set([...current, permission])] : current.filter((item) => item !== permission))
   return <div className={styles.teamPanel}>
-    <section className={styles.userCreateCard}><div><span className={styles.eyebrow}>TEAM ACCESS</span><h2>Create an account</h2><p>Passwords are protected with scrypt before they are stored.</p></div>
+    <section className={styles.userCreateCard}><div><span className={styles.eyebrow}>TEAM ACCESS</span><h2>Create an account</h2><p>Passwords are encrypted securely before they are stored.</p></div>
       <form action={action} className={styles.userCreateForm}>
         <label className={styles.field}><span>Username</span><input name="username" placeholder="Enter username..." autoCapitalize="none" minLength={3} maxLength={32} required disabled={!canEdit} /></label>
         <label className={styles.field}><span>Display name</span><input name="displayName" placeholder="Team member name" maxLength={80} required disabled={!canEdit} /></label>
@@ -548,7 +632,7 @@ function TeamUsersPanel({users, currentUserId, canEdit, permissionsSaved}: {user
         <div className={styles.permissionPicker}><div className={styles.permissionPickerHeader}><strong>Module permissions</strong>{role !== 'owner' && <span><button type="button" onClick={() => setNewPermissions(ALL_PERMISSIONS.map(({key}) => key))} disabled={!canEdit}>Select all</button><button type="button" onClick={() => setNewPermissions([])} disabled={!canEdit}>Clear</button></span>}</div>
           {role === 'owner' ? <p className={styles.inlineHint}>Owners always have full permissions, including Users and Activity Log.</p> : <PermissionChoices selected={newPermissions} onChange={updateSelection(setNewPermissions)} disabled={!canEdit} />}
         </div>
-        {!canEdit && <p className={styles.inlineHint}>Connect a CMS write token to manage accounts.</p>}
+        {!canEdit && <p className={styles.inlineHint}>Editing access is required to manage team accounts.</p>}
         <button className={styles.primaryButton} type="submit" disabled={!canEdit || pending}>{pending ? 'Creating…' : 'Create user'}</button>
         {state.error && <p className={state.success ? styles.userSuccess : styles.inlineError} role={state.success ? 'status' : 'alert'}>{state.success ? 'Account created.' : state.error}</p>}
       </form>
@@ -567,7 +651,7 @@ export function SettingsEditor({document, canEdit, tab = 'clinic', saved = false
     <div className={styles.tabList} role="tablist" aria-label="Site settings sections">{tabs.map((item) => <a role="tab" aria-selected={selected === item.id} className={`${styles.tab} ${selected === item.id ? styles.tabSelected : ''}`} key={item.id} href={`/control-room/settings?tab=${item.id}`}>{item.label}</a>)}</div>
     {selected === 'users' && isOwner ? <TeamUsersPanel users={users} currentUserId={currentUserId} canEdit={canEdit} permissionsSaved={permissionsSaved} /> : selected === 'marketing' ? <MarketingTrackingForm document={values} canEdit={canEdit} saved={saved} /> : <form action={saveSingleton} className={styles.settingsForm}><input type="hidden" name="documentId" value="siteSettings" /><input type="hidden" name="settingsTab" value={selected} />{saved && <div className={styles.successNotice} role="status"><Check size={16} /> Settings were saved.</div>}
       <div className={styles.settingsFieldGrid}>{settingsFields[selected].map((field) => <SingletonField key={field.name} field={field} value={values[field.name]} disabled={!canEdit} />)}</div>
-      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the live website.' : 'Sign in with the configured access key to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
+      <div className={styles.formActions}><span>{canEdit ? 'Changes publish directly to the live website.' : 'Sign in with an authorized editing account to publish changes.'}</span><SingletonSubmitButton disabled={!canEdit} /></div>
     </form>}
   </>
 }

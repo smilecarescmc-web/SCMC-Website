@@ -17,7 +17,7 @@ function writeClient() {
 }
 
 async function requireWriteAccess() {
-  if (!(await canWrite())) throw new Error('Control Room write access is unavailable. Configure the write token and access key, then sign in.')
+  if (!(await canWrite())) throw new Error('Editing access is unavailable on this account right now. Sign in with an authorized editing account.')
   return writeClient()
 }
 
@@ -359,7 +359,7 @@ export async function deletePageSectionItem(formData: FormData) {
 const catalogFields: Record<string, string[]> = {
   doctor: ['nameEn','nameAr','specialtyEn','specialtyAr','displayOrder','isActive'],
   service: ['titleEn','titleAr','kickerEn','kickerAr','descriptionEn','descriptionAr','introEn','introAr','nextEn','nextAr','bulletsEn','bulletsAr','displayOrder','isActive'],
-  post: ['titleEn','titleAr','excerptEn','categories','categoriesAr','date','isActive'],
+  post: ['titleEn','titleAr','excerptEn','excerptAr','categories','categoriesAr','date','isActive'],
 }
 
 const seoObjectFields = ['metaTitleEn','metaTitleAr','metaDescriptionEn','metaDescriptionAr','primaryKeywordEn','primaryKeywordAr','secondaryKeywordsEn','secondaryKeywordsAr'] as const
@@ -438,9 +438,24 @@ export async function saveCatalogItem(formData: FormData) {
   const entityType = kind === 'post' ? 'article' : kind as 'doctor' | 'service'
   const path = kind === 'doctor' ? 'doctors' : kind === 'service' ? 'services' : 'articles'
   if (isCreating) {
-    const fallbackTitle = kind === 'doctor' ? 'New Doctor' : kind === 'service' ? 'New Service' : 'New Article'
-    const titleValue = String(patch.nameEn || patch.titleEn || fallbackTitle).trim() || fallbackTitle
-    const slugBase = slugify(`${titleValue}-${Date.now()}`)
+    const rawTitle = String(kind === 'doctor' ? (patch.nameEn || '') : (patch.titleEn || '')).trim()
+    if (!rawTitle) {
+      throw new Error(
+        kind === 'doctor'
+          ? 'Please enter the doctor name (English) before saving.'
+          : kind === 'service'
+            ? 'Please enter the service title (English) before saving.'
+            : 'Please enter the article title (English) before saving.',
+      )
+    }
+    const titleValue = rawTitle
+    const cleanSlug = slugify(titleValue)
+    const slugConflict = await sanity.withConfig({perspective: 'raw'}).fetch<number>(
+      'count(*[_type == $type && slug.current == $slug])',
+      {type: expectedType, slug: cleanSlug},
+      {cache: 'no-store'},
+    )
+    const slugBase = slugConflict > 0 ? `${cleanSlug}-${Date.now().toString(36).slice(-4)}` : cleanSlug
     const doc: {_type: string; [key: string]: unknown} = {
       _type: expectedType,
       isActive: true,
@@ -475,6 +490,16 @@ export async function saveCatalogItem(formData: FormData) {
     await recordAuditEvent({actorUsername: actor.username, actorDisplayName: actor.displayName, actorRole: actor.role, action: 'create', entityType, entityId: created._id, entityLabel: titleValue, summary: `Created ${kind === 'post' ? 'article or offer' : kind} “${titleValue}”.`})
     revalidateCatalogPaths(kind === 'service' ? String(doc.key) : undefined)
     redirect(`/control-room/${path}?created=1`)
+  }
+  const nextTitle = kind === 'doctor' ? patch.nameEn : patch.titleEn
+  if (typeof nextTitle === 'string' && !nextTitle.trim()) {
+    throw new Error(
+      kind === 'doctor'
+        ? 'Doctor name (English) cannot be empty.'
+        : kind === 'service'
+          ? 'Service title (English) cannot be empty.'
+          : 'Article title (English) cannot be empty.',
+    )
   }
   await sanity.patch(id).set(patch).commit()
   const entityLabel = existing.nameEn || existing.titleEn || kind

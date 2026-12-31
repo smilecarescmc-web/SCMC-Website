@@ -1,8 +1,9 @@
 import type {Metadata} from 'next'
+import {notFound, redirect} from 'next/navigation'
 import {PageHeading} from '../ControlRoomModules'
 import {SitemapConsoleClient, type SitemapConsoleRow} from './SitemapConsoleClient'
 import {getSitemapEntries} from '@/lib/sitemap-entries'
-import {requireControlRoomPermission} from '@/sanity/lib/control-room-auth'
+import {getCurrentControlRoomUser, hasPermission} from '@/sanity/lib/control-room-auth'
 
 export const metadata: Metadata = {title: 'Sitemap & Search Console'}
 
@@ -11,7 +12,11 @@ export default async function SitemapControlRoomPage({
 }: {
   searchParams: Promise<{refreshed?: string}>
 }) {
-  await requireControlRoomPermission('pages')
+  const user = await getCurrentControlRoomUser()
+  if (!user) redirect('/control-room/login')
+  if (!hasPermission(user, 'pages') && !hasPermission(user, 'services') && !hasPermission(user, 'settings_marketing')) {
+    notFound()
+  }
   const [params, data] = await Promise.all([
     searchParams,
     getSitemapEntries({fresh: true}),

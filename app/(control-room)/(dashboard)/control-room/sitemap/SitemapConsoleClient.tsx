@@ -170,11 +170,11 @@ export function SitemapConsoleClient({
         <div className={styles.sitemapEnvRow}>
           <span className={`${styles.seoAlertPill} ${verificationConfigured ? styles.seoAlertOk : styles.seoAlertWarn}`}>
             {verificationConfigured
-              ? `Verification configured (${verificationEnvName})`
-              : 'NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION not set'}
+              ? 'Site verification: Active'
+              : 'Site verification: Pending setup'}
           </span>
           <span className={`${styles.seoAlertPill} ${gscConfigured ? styles.seoAlertOk : styles.seoAlertWarn}`}>
-            {gscConfigured ? 'GSC_SITE_URL configured' : 'GSC_SITE_URL not set (optional API sync)'}
+            {gscConfigured ? 'Search Console sync: Active' : 'Search Console sync: Optional (not connected)'}
           </span>
         </div>
       </section>

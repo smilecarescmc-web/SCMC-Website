@@ -161,11 +161,11 @@ export function SeoOverviewClient({
         <div className={styles.seoIntegrationNote}>
           <BarChart3 size={16} aria-hidden="true" />
           <div>
-            <strong>Analytics &amp; Search Console Hooks Ready</strong>
+            <strong>Analytics &amp; Search Console Status</strong>
             <span>
-              Live client events (<code>service_view</code>, <code>service_click</code>, <code>booking_cta_click</code>) send{' '}
-              <code>service_slug</code>, <code>locale</code> &amp; <code>page_path</code> to GA4/GTM. Connect{' '}
-              <code>GA4_PROPERTY_ID</code>{ga4Configured ? ' (set)' : ''} and <code>GSC_SITE_URL</code>{gscConfigured ? ' (set)' : ''} to populate top-visited service metrics here.
+              Website visits and service clicks are tracked automatically. Analytics:{' '}
+              {ga4Configured ? 'Connected' : 'Pending setup'} · Search Console:{' '}
+              {gscConfigured ? 'Connected' : 'Pending setup'}.
             </span>
           </div>
         </div>

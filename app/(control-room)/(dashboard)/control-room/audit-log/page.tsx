@@ -43,6 +43,6 @@ export default async function AuditLogPage({searchParams}: {searchParams: Promis
         </tbody></table>
       </div>}
     </section>
-    <p className={styles.auditFootnote}>Showing up to 150 most recent records. Audit entries are append-only in the Control Room.</p>
+    <p className={styles.auditFootnote}>Showing up to 150 most recent records. History is permanent and cannot be edited or deleted.</p>
   </>
 }

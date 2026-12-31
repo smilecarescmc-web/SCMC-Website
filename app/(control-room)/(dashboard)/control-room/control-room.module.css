@@ -411,9 +411,9 @@
   .catalogImage, .imagePlaceholder { height: 135px; }
   .catalogContent { min-height: 115px; padding: 12px; }
   .bookingCard { grid-template-columns: 1fr; gap: 13px; }
-  .bookingUpdate { flex-direction: row; }
-  .bookingUpdate select { flex: 1; }
-  .bookingUpdate button { padding: 0 10px; }
+  .bookingUpdate { flex-direction: column; width: 100%; gap: 8px; }
+  .bookingUpdate select, .bookingUpdate textarea, .bookingUpdate button { width: 100%; min-width: 0; min-height: 44px; font-size: 13px; }
+  .bookingUpdate button { padding: 0 14px; }
   .languageColumns, .settingsFieldGrid { grid-template-columns: 1fr; }
   .drawerBody { grid-template-columns: minmax(0, 1fr); padding: 18px 17px; }
   .drawerHeader { padding: 16px 17px; }
@@ -453,18 +453,17 @@
   .sidebar { display: none; }
   .mainColumn { min-height: calc(100dvh - 20px); margin-left: 0; }
   .topbar { top: 10px; min-height: 58px; gap: 9px; padding: 0 11px; border-radius: 15px; }
-  .mobileMenu { display: inline-flex; width: 40px; min-height: 40px; padding: 0; }
+  .mobileMenu { display: inline-flex; width: 44px; min-height: 44px; padding: 0; }
   .topbarTitle { flex: 1; gap: 7px; font-size: 12px; }
   .topbarMark { width: 30px; height: 30px; }
   .topbarActions { gap: 6px; }
-  .themeButton, .liveLink, .signOut { min-height: 39px; padding: 0 9px; font-size: 11px; }
-  .liveLink { max-width: 38px; overflow: hidden; white-space: nowrap; }
-  .liveLink span { overflow: visible; }
+  .themeButton, .signOut { min-height: 44px; padding: 0 11px; font-size: 12px; }
+  .liveLink { display: none; }
   .content { padding: 20px 2px 28px; }
   .pageFooter { padding-inline: 5px; font-size: 10px; }
   .accessPanel { flex-direction: column; }
   .accessForm { width: 100%; min-width: 0; }
-  .mobileSidebar .closeNav { position: absolute; top: 17px; right: 15px; display: inline-flex; width: 38px; min-height: 38px; padding: 0; }
+  .mobileSidebar .closeNav { position: absolute; top: 17px; right: 15px; display: inline-flex; width: 44px; min-height: 44px; padding: 0; }
   .teamPanel { grid-template-columns: minmax(0, 1fr); }
   .userRowTop { align-items: flex-start; }
   .userRowActions { width: 100%; }
@@ -1294,4 +1293,28 @@
 }
 .spinIcon {
   animation: crSpin .9s linear infinite;
+}
+.uploadPreviewRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--cr-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .02);
+}
+.uploadPreviewImg {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border-radius: 9px;
+  object-fit: cover;
+  object-position: top center;
+  border: 1px solid var(--cr-line);
+  background: var(--cr-bg);
+}
+.uploadPreviewMeta {
+  color: var(--cr-muted);
+  font-size: 12px;
 }

@@ -21,7 +21,7 @@ export type ControlRoomService = {
 }
 export type ControlRoomArticle = {
   _id: string; titleEn?: string; titleAr?: string; categories?: string[]; categoriesAr?: string[]
-  date?: string; featuredImage?: string; slug?: string; excerptEn?: string; isActive?: boolean
+  date?: string; featuredImage?: string; slug?: string; excerptEn?: string; excerptAr?: string; isActive?: boolean
   seo?: ControlRoomSeo
 }
 export type ControlRoomBooking = {
@@ -85,7 +85,7 @@ export async function getControlRoomServices(): Promise<ControlRoomService[]> {
 }
 
 export async function getControlRoomArticles(): Promise<ControlRoomArticle[]> {
-  try { return await liveFetch('*[_type == "post"] | order(date desc) {_id,titleEn,titleAr,categories,categoriesAr,date,isActive,seo,"slug":slug.current,excerptEn,"featuredImage":featuredImage.asset->url}') }
+  try { return await liveFetch('*[_type == "post"] | order(date desc) {_id,titleEn,titleAr,categories,categoriesAr,date,isActive,seo,"slug":slug.current,excerptEn,excerptAr,"featuredImage":featuredImage.asset->url}') }
   catch { return [] }
 }
 
